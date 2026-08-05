@@ -4,11 +4,33 @@
 class Ingredient {
   String text;
   List<String> allergens;
-  Ingredient(this.text, [this.allergens = const []]);
-  Map<String, dynamic> toJson() =>
-      {'t': text, if (allergens.isNotEmpty) 'a': allergens};
+
+  /// Weight in grams. Optional - a recipe can be written in cups and still
+  /// work, it just can't carry baker's percentages until weights exist.
+  double? grams;
+
+  /// Marks a flour. The flours together are the 100% that every other
+  /// ingredient's baker's percentage is measured against.
+  bool isFlour;
+
+  Ingredient(this.text,
+      [this.allergens = const [], this.grams, this.isFlour = false]);
+
+  Map<String, dynamic> toJson() => {
+        't': text,
+        if (allergens.isNotEmpty) 'a': allergens,
+        if (grams != null) 'g': grams,
+        if (isFlour) 'flour': true,
+      };
+
   factory Ingredient.fromJson(Map j) => Ingredient(
-      j['t'] as String? ?? '', (j['a'] as List?)?.cast<String>().toList() ?? const []);
+        j['t'] as String? ?? '',
+        (j['a'] as List?)?.cast<String>().toList() ?? const [],
+        (j['g'] as num?)?.toDouble(),
+        j['flour'] as bool? ?? false,
+      );
+
+  Ingredient copy() => Ingredient(text, [...allergens], grams, isFlour);
 }
 
 class IngredientGroup {
@@ -45,6 +67,10 @@ class Recipe {
   String createdDate; // ISO yyyy-MM-dd
   int heat; // 0–5 chillies
   int? serves, prep, cook; // prep/cook in minutes
+  /// What one batch produces: 24 + 'cookies', 2 + 'loaves', 1 + '9-inch cake'.
+  /// This is what a bakery costs and prices against, not 'serves'.
+  int? yieldCount;
+  String yieldUnit;
   String headnote; // description / the story
   List<IngredientGroup> groups;
   List<MethodStep> method;
@@ -67,6 +93,8 @@ class Recipe {
     this.serves,
     this.prep,
     this.cook,
+    this.yieldCount,
+    this.yieldUnit = '',
     this.headnote = '',
     List<IngredientGroup>? groups,
     List<MethodStep>? method,
@@ -108,6 +136,8 @@ class Recipe {
         if (serves != null) 'serves': serves,
         if (prep != null) 'prep': prep,
         if (cook != null) 'cook': cook,
+        if (yieldCount != null) 'yieldCount': yieldCount,
+        if (yieldUnit.isNotEmpty) 'yieldUnit': yieldUnit,
         'headnote': headnote,
         'groups': groups.map((e) => e.toJson()).toList(),
         'method': method.map((e) => e.toJson()).toList(),
@@ -131,6 +161,8 @@ class Recipe {
         serves: (j['serves'] as num?)?.toInt(),
         prep: (j['prep'] as num?)?.toInt(),
         cook: (j['cook'] as num?)?.toInt(),
+        yieldCount: (j['yieldCount'] as num?)?.toInt(),
+        yieldUnit: j['yieldUnit'] as String? ?? '',
         headnote: j['headnote'] as String? ?? '',
         groups: ((j['groups'] as List?) ?? const [])
             .map((e) => IngredientGroup.fromJson(e as Map))
