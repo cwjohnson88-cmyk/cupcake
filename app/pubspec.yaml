@@ -1,0 +1,59 @@
+name: tastebook
+description: "Tastebook - your food travel memoir and recipe builder."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.5
+  cupertino_icons: ^1.0.8
+  share_plus: ^10.1.4
+  image_picker: ^1.1.2
+  path_provider: ^2.1.5
+  url_launcher: ^6.3.1
+  http: ^1.2.2
+  pdf: ^3.11.1
+  wakelock_plus: ^1.2.8
+  file_picker: ^8.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path_ios: "assets/icon/ic_ios.png"
+  image_path: "assets/icon/ic_full.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#1B3021"
+  adaptive_icon_foreground: "assets/icon/ic_fg.png"
+  remove_alpha_ios: true
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # Display only - inscriptional capitals for the wordmark, titles and labels
+    - family: Marcellus
+      fonts:
+        - asset: fonts/Marcellus-Regular.ttf
+    # Everything else. Bundled so Android stops falling back to a sans-serif.
+    - family: Spectral
+      fonts:
+        - asset: fonts/Spectral-Regular.ttf
+        - asset: fonts/Spectral-Italic.ttf
+          style: italic
+        - asset: fonts/Spectral-Medium.ttf
+          weight: 500
+        - asset: fonts/Spectral-SemiBold.ttf
+          weight: 600
+  assets:
+    - assets/data/strings.json
+    - assets/icon/
+    - fonts/
