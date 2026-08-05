@@ -72,6 +72,11 @@ class Recipe {
   int? yieldCount;
   String yieldUnit;
 
+  /// How many of these fit on ONE oven shelf. Sixteen cookies and two cakes
+  /// take the same shelf, so oven capacity can't live on the oven alone: the
+  /// oven brings the shelves, the recipe brings how many fit on one.
+  int? perShelf;
+
   /// How many portions ONE of those units gives: a cake is 12 slices, a loaf
   /// is 14, a cupcake is 1. Blank means one — a cupcake is its own serving.
   ///
@@ -111,6 +116,7 @@ class Recipe {
     this.yieldCount,
     this.yieldUnit = '',
     this.servesPerUnit,
+    this.perShelf,
     this.headnote = '',
     List<IngredientGroup>? groups,
     List<MethodStep>? method,
@@ -178,6 +184,27 @@ class Recipe {
     return u;
   }
 
+  /// The yield unit for a given count: 1 cake, 5 cakes, 2 loaves. The user may
+  /// have typed either form, so this normalises rather than trusting it.
+  String unitWord(int n) {
+    if (n == 1) return unitLabel;
+    final u = unitLabel;
+    final low = u.toLowerCase();
+    if (low.endsWith('f')) return '${u.substring(0, u.length - 1)}ves'; // loaf
+    if (low.endsWith('fe')) return '${u.substring(0, u.length - 2)}ves';
+    if (low.endsWith('y') && u.length > 1 &&
+        !'aeiou'.contains(low[low.length - 2])) {
+      return '${u.substring(0, u.length - 1)}ies'; // pastry -> pastries
+    }
+    if (low.endsWith('s') ||
+        low.endsWith('x') ||
+        low.endsWith('ch') ||
+        low.endsWith('sh')) {
+      return '${u}es'; // batch -> batches
+    }
+    return '${u}s';
+  }
+
   /// What the recipe makes, in words: "24 cupcakes", "2 loaves (28 servings)",
   /// "serves 8". Empty when the recipe hasn't said what it produces.
   String get yieldLabel {
@@ -205,6 +232,7 @@ class Recipe {
         if (yieldCount != null) 'yieldCount': yieldCount,
         if (yieldUnit.isNotEmpty) 'yieldUnit': yieldUnit,
         if (servesPerUnit != null) 'servesPerUnit': servesPerUnit,
+        if (perShelf != null) 'perShelf': perShelf,
         'headnote': headnote,
         'groups': groups.map((e) => e.toJson()).toList(),
         'method': method.map((e) => e.toJson()).toList(),
@@ -233,6 +261,7 @@ class Recipe {
         yieldCount: (j['yieldCount'] as num?)?.toInt(),
         yieldUnit: j['yieldUnit'] as String? ?? '',
         servesPerUnit: (j['servesPerUnit'] as num?)?.toInt(),
+        perShelf: (j['perShelf'] as num?)?.toInt(),
         headnote: j['headnote'] as String? ?? '',
         groups: ((j['groups'] as List?) ?? const [])
             .map((e) => IngredientGroup.fromJson(e as Map))
@@ -257,6 +286,157 @@ class Recipe {
   /// A deep copy — an edit screen mutates a draft without touching the saved
   /// recipe until the user saves.
   Recipe copy() => Recipe.fromJson(toJson());
+}
+
+/// A mixer or an oven — the two ceilings a bake day actually runs into.
+///
+/// They do NOT move together, which is the whole reason both are modelled: a
+/// formula that scales to 12kg does not fit a 7-quart bowl, so it becomes
+/// several mixes no matter what the arithmetic says; and the oven, not the
+/// mixer, is what decides what time you have to start.
+class Equipment {
+  String id;
+  String name; // "Hobart 20qt", "Deck oven"
+  String kind; // mixer | oven
+
+  /// MIXER: the most dough or batter it will take in one go, in grams. A bowl
+  /// is sold by volume, but a baker knows their machine by what it will hold.
+  double batchCapacityGrams;
+
+  /// OVEN: how many units fit on one shelf, and how many shelves bake at once.
+  /// Capacity per load is the product of the two.
+  int unitsPerShelf;
+  int shelves;
+
+  /// OVEN: minutes lost getting up to temperature between different bakes, and
+  /// the time to load and unload. Small numbers that add up over a long day.
+  int turnaroundMinutes;
+
+  Equipment({
+    required this.id,
+    this.name = '',
+    this.kind = 'mixer',
+    this.batchCapacityGrams = 0,
+    this.unitsPerShelf = 0,
+    this.shelves = 1,
+    this.turnaroundMinutes = 0,
+  });
+
+  bool get isMixer => kind == 'mixer';
+  bool get isOven => kind == 'oven';
+
+  /// How many units the oven takes in one load.
+  int get unitsPerLoad => unitsPerShelf * (shelves < 1 ? 1 : shelves);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind,
+        if (batchCapacityGrams > 0) 'cap': batchCapacityGrams,
+        if (unitsPerShelf > 0) 'perShelf': unitsPerShelf,
+        if (shelves != 1) 'shelves': shelves,
+        if (turnaroundMinutes > 0) 'turnaround': turnaroundMinutes,
+      };
+
+  factory Equipment.fromJson(Map j) => Equipment(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        kind: j['kind'] as String? ?? 'mixer',
+        batchCapacityGrams: (j['cap'] as num?)?.toDouble() ?? 0,
+        unitsPerShelf: (j['perShelf'] as num?)?.toInt() ?? 0,
+        shelves: (j['shelves'] as num?)?.toInt() ?? 1,
+        turnaroundMinutes: (j['turnaround'] as num?)?.toInt() ?? 0,
+      );
+
+  Equipment copy() => Equipment.fromJson(toJson());
+}
+
+/// One thing to bake on a production day, and how much of it is needed.
+///
+/// The need can be stated either way round — "300 cookies" or "300 servings" —
+/// because a bakery order and a party headcount are different questions.
+class ProductionItem {
+  String recipeId;
+  int needed;
+
+  /// True when [needed] counts SERVINGS rather than units. A cake ordered for
+  /// 60 people is 5 cakes; a cake ordered as 5 cakes is 5 cakes.
+  bool byServing;
+
+  ProductionItem(
+      {required this.recipeId, this.needed = 0, this.byServing = false});
+
+  Map<String, dynamic> toJson() => {
+        'recipeId': recipeId,
+        'needed': needed,
+        if (byServing) 'byServing': true,
+      };
+
+  factory ProductionItem.fromJson(Map j) => ProductionItem(
+        recipeId: j['recipeId'] as String,
+        needed: (j['needed'] as num?)?.toInt() ?? 0,
+        byServing: j['byServing'] as bool? ?? false,
+      );
+}
+
+/// A bake day: everything that has to come out of the oven, and when by.
+class ProductionPlan {
+  String id;
+  String name;
+  String date; // ISO yyyy-MM-dd
+
+  /// When it all has to be ready, as "HH:mm". The plan is worked BACKWARDS
+  /// from this — that's the number a baker actually needs.
+  String readyBy;
+
+  String mixerId;
+  String ovenId;
+
+  /// The event this was planned for, if any, so the two stay connected.
+  String eventId;
+
+  List<ProductionItem> items;
+  String notes;
+
+  ProductionPlan({
+    required this.id,
+    this.name = '',
+    this.date = '',
+    this.readyBy = '07:00',
+    this.mixerId = '',
+    this.ovenId = '',
+    this.eventId = '',
+    List<ProductionItem>? items,
+    this.notes = '',
+  }) : items = items ?? [];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'date': date,
+        'readyBy': readyBy,
+        if (mixerId.isNotEmpty) 'mixerId': mixerId,
+        if (ovenId.isNotEmpty) 'ovenId': ovenId,
+        if (eventId.isNotEmpty) 'eventId': eventId,
+        'items': items.map((e) => e.toJson()).toList(),
+        if (notes.isNotEmpty) 'notes': notes,
+      };
+
+  factory ProductionPlan.fromJson(Map j) => ProductionPlan(
+        id: j['id'] as String,
+        name: j['name'] as String? ?? '',
+        date: j['date'] as String? ?? '',
+        readyBy: j['readyBy'] as String? ?? '07:00',
+        mixerId: j['mixerId'] as String? ?? '',
+        ovenId: j['ovenId'] as String? ?? '',
+        eventId: j['eventId'] as String? ?? '',
+        items: ((j['items'] as List?) ?? const [])
+            .map((e) => ProductionItem.fromJson(e as Map))
+            .toList(),
+        notes: j['notes'] as String? ?? '',
+      );
+
+  ProductionPlan copy() => ProductionPlan.fromJson(toJson());
 }
 
 /// One entry in the substitution library: swap [from] for [to], adjusting the

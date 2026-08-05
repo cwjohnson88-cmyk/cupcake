@@ -13,6 +13,7 @@ import 'inventory_screen.dart';
 import 'menus_screen.dart';
 import 'pricebook_screen.dart';
 import 'people_screen.dart';
+import 'equipment_screen.dart';
 import 'products_screen.dart';
 import 'swaps_screen.dart';
 import 'widgets.dart';
@@ -85,6 +86,10 @@ class MoreScreen extends StatelessWidget {
                 () => _aiKeySheet(context)),
             const SizedBox(height: 26),
             const SectionLabel('Kitchen tools'),
+            _tile(context, Icons.local_fire_department_outlined, 'Your kitchen',
+                'Mixer and oven sizes, used by bake days',
+                () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const EquipmentScreen()))),
             _tile(context, Icons.swap_horiz, 'Substitutions',
                 'Gluten-free, dairy-free & vegan swaps',
                 () => Navigator.of(context).push(MaterialPageRoute(

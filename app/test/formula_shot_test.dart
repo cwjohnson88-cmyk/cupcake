@@ -16,6 +16,7 @@ import 'package:tastebook/store.dart';
 import 'package:tastebook/ui/costing_screen.dart';
 import 'package:tastebook/ui/create_recipe_screen.dart';
 import 'package:tastebook/ui/recipe_screen.dart';
+import 'package:tastebook/ui/production_screen.dart';
 import 'package:tastebook/ui/swaps_screen.dart';
 import 'package:tastebook/ui/variant_screen.dart';
 
@@ -151,5 +152,71 @@ void main() {
 
   testWidgets('substitution library', (t) async {
     await shoot(t, const SwapsScreen(), 'swap_library', h: 1100);
+  });
+
+  testWidgets('bake day', (t) async {
+    store.equipment.addAll([
+      Equipment(
+          id: 'm1',
+          name: '7-qt mixer',
+          kind: 'mixer',
+          batchCapacityGrams: 1000),
+      Equipment(
+          id: 'o1',
+          name: 'Deck oven',
+          kind: 'oven',
+          unitsPerShelf: 16,
+          shelves: 1,
+          turnaroundMinutes: 3),
+    ]);
+    store.priceBook.addAll([
+      PriceItem(id: 'p1', name: 'flour', unit: 'kg', price: 2),
+      PriceItem(id: 'p2', name: 'butter', unit: 'kg', price: 10),
+      PriceItem(id: 'p3', name: 'sugar', unit: 'kg', price: 4),
+    ]);
+    store.saveRecipe(Recipe(
+      id: 'ck',
+      name: 'Chocolate chip cookies',
+      yieldCount: 24,
+      yieldUnit: 'cookies',
+      perShelf: 16,
+      prep: 20,
+      cook: 12,
+      groups: [
+        IngredientGroup(items: [
+          Ingredient('1 kg flour', const [], 1000, true),
+          Ingredient('600 g butter', const [], 600),
+          Ingredient('500 g sugar', const [], 500),
+        ])
+      ],
+    ));
+    store.saveRecipe(Recipe(
+      id: 'ca',
+      name: 'Layer cake',
+      yieldCount: 1,
+      yieldUnit: 'cake',
+      servesPerUnit: 12,
+      perShelf: 2,
+      prep: 30,
+      cook: 60,
+      groups: [
+        IngredientGroup(items: [
+          Ingredient('500 g flour', const [], 500, true),
+        ])
+      ],
+    ));
+    store.saveProductionPlan(ProductionPlan(
+      id: 'pp1',
+      name: 'Saturday market',
+      date: '2026-08-08',
+      readyBy: '07:00',
+      mixerId: 'm1',
+      ovenId: 'o1',
+      items: [
+        ProductionItem(recipeId: 'ck', needed: 300),
+        ProductionItem(recipeId: 'ca', needed: 60, byServing: true),
+      ],
+    ));
+    await shoot(t, const ProductionDetailScreen('pp1'), 'bake_day', h: 1000);
   });
 }

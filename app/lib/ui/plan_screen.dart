@@ -6,6 +6,7 @@ import '../quantity.dart';
 import '../repo.dart';
 import '../store.dart';
 import 'people_screen.dart';
+import 'production_screen.dart';
 import 'recipe_screen.dart';
 import 'recipe_picker.dart';
 import 'widgets.dart';
@@ -17,7 +18,7 @@ class PlanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           centerTitle: false,
@@ -27,13 +28,25 @@ class PlanScreen extends StatelessWidget {
             labelColor: Brand.leaf,
             indicatorColor: Brand.leaf,
             unselectedLabelColor: Brand.muted,
-            tabs: const [Tab(text: 'Meal Planner'), Tab(text: 'Shopping')],
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: const [
+              Tab(text: 'Bake days'),
+              Tab(text: 'Meal Planner'),
+              Tab(text: 'Shopping'),
+            ],
           ),
         ),
         body: ListenableBuilder(
           listenable: store,
           builder: (context, _) =>
-              TabBarView(children: [_Planner(), _Shopping()]),
+              TabBarView(children: [
+            // Bake days first: for a bakery this is the tab that gets opened,
+            // and the meal planner is the home-cook side of the app.
+            const ProductionScreen(embedded: true),
+            _Planner(),
+            _Shopping(),
+          ]),
         ),
       ),
     );

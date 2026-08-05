@@ -27,6 +27,8 @@ class Store extends ChangeNotifier {
   static const _kMenus = 'menus';
   static const _kPrices = 'price_book';
   static const _kSwaps = 'swaps';
+  static const _kEquipment = 'equipment';
+  static const _kProduction = 'production';
   static const _kBusiness = 'business';
   static const _kClients = 'clients';
   static const _kTextScale = 'text_scale';
@@ -55,6 +57,8 @@ class Store extends ChangeNotifier {
   final List<Menu> menus = []; // reusable tasting/seasonal menus
   final List<PriceItem> priceBook = []; // ingredient prices
   final List<Swap> swaps = []; // substitution library (seeded on first run)
+  final List<Equipment> equipment = []; // mixers and ovens — the two ceilings
+  final List<ProductionPlan> production = []; // bake days
   final List<OverheadItem> overhead = []; // recurring monthly business costs
   final List<Client> clients = []; // catering / private-chef clients (CRM)
   double bizMonthlyRevenue = 0; // expected monthly sales
@@ -105,7 +109,7 @@ class Store extends ChangeNotifier {
     // after a restore, or in a test — used to double everything it found.
     for (final list in [
       recipes, products, collections, people, events, menus, priceBook,
-      swaps, overhead, clients, shopping
+      swaps, equipment, production, overhead, clients, shopping
     ]) {
       list.clear();
     }
@@ -151,6 +155,10 @@ class Store extends ChangeNotifier {
       swaps.addAll(starterLibrary(() => 'sw${_swapSeq++}'));
       _saveSwaps();
     }
+    _section('equipment',
+        () => _eachRecord(_p.getString(_kEquipment), (m) => equipment.add(Equipment.fromJson(m))));
+    _section('production plans',
+        () => _eachRecord(_p.getString(_kProduction), (m) => production.add(ProductionPlan.fromJson(m))));
     _section('business settings', _loadBusiness);
     _section('clients',
         () => _eachRecord(_p.getString(_kClients), (m) => clients.add(Client.fromJson(m))));
@@ -546,6 +554,8 @@ class Store extends ChangeNotifier {
         'menus': menus.map((e) => e.toJson()).toList(),
         'priceBook': priceBook.map((e) => e.toJson()).toList(),
         'swaps': swaps.map((e) => e.toJson()).toList(),
+        'equipment': equipment.map((e) => e.toJson()).toList(),
+        'production': production.map((e) => e.toJson()).toList(),
         'clients': clients.map((e) => e.toJson()).toList(),
         'overhead': overhead.map((e) => e.toJson()).toList(),
         'business': {
@@ -604,6 +614,9 @@ class Store extends ChangeNotifier {
     mergeById('priceBook', priceBook, PriceItem.fromJson, (p) => p.id,
         'price book');
     mergeById('swaps', swaps, Swap.fromJson, (s) => s.id, 'substitutions');
+    mergeById('equipment', equipment, Equipment.fromJson, (e) => e.id, 'equipment');
+    mergeById('production', production, ProductionPlan.fromJson, (p) => p.id,
+        'production plans');
     mergeById('clients', clients, Client.fromJson, (c) => c.id, 'clients');
     mergeById('overhead', overhead, OverheadItem.fromJson, (o) => o.id,
         'overhead costs');
@@ -877,6 +890,83 @@ class Store extends ChangeNotifier {
     _saveSwaps();
     notifyListeners();
   }
+
+  // ------------------------------------------------- equipment & bake days
+
+  void _saveEquipment() => _p.setString(
+      _kEquipment, jsonEncode(equipment.map((e) => e.toJson()).toList()));
+
+  Equipment newEquipment(String kind) =>
+      Equipment(id: 'eq${DateTime.now().microsecondsSinceEpoch}', kind: kind);
+
+  void saveEquipment(Equipment e) {
+    final i = equipment.indexWhere((x) => x.id == e.id);
+    if (i >= 0) {
+      equipment[i] = e;
+    } else {
+      equipment.add(e);
+    }
+    _saveEquipment();
+    notifyListeners();
+  }
+
+  void deleteEquipment(String id) {
+    equipment.removeWhere((e) => e.id == id);
+    // A plan pointing at a deleted machine would silently plan with no ceiling
+    // at all, so cut the reference too.
+    for (final p in production) {
+      if (p.mixerId == id) p.mixerId = '';
+      if (p.ovenId == id) p.ovenId = '';
+    }
+    _saveEquipment();
+    _saveProduction();
+    notifyListeners();
+  }
+
+  List<Equipment> get mixers => equipment.where((e) => e.isMixer).toList();
+  List<Equipment> get ovens => equipment.where((e) => e.isOven).toList();
+  Equipment? equipmentById(String id) =>
+      equipment.where((e) => e.id == id).firstOrNull;
+
+  void _saveProduction() => _p.setString(
+      _kProduction, jsonEncode(production.map((e) => e.toJson()).toList()));
+
+  /// A new bake day, defaulting to the machines already set up so the common
+  /// case (one mixer, one oven) needs no picking.
+  ProductionPlan newProductionPlan() {
+    final now = DateTime.now();
+    return ProductionPlan(
+      id: 'pp${now.microsecondsSinceEpoch}',
+      date: '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}',
+      mixerId: mixers.length == 1 ? mixers.first.id : '',
+      ovenId: ovens.length == 1 ? ovens.first.id : '',
+    );
+  }
+
+  void saveProductionPlan(ProductionPlan p) {
+    final i = production.indexWhere((x) => x.id == p.id);
+    if (i >= 0) {
+      production[i] = p;
+    } else {
+      production.add(p);
+    }
+    _saveProduction();
+    notifyListeners();
+  }
+
+  void deleteProductionPlan(String id) {
+    production.removeWhere((p) => p.id == id);
+    _saveProduction();
+    notifyListeners();
+  }
+
+  ProductionPlan? productionById(String id) =>
+      production.where((p) => p.id == id).firstOrNull;
+
+  /// Bake days by date, soonest first.
+  List<ProductionPlan> get productionByDate =>
+      [...production]..sort((a, b) => a.date.compareTo(b.date));
 
   // ------------------------------------------------------------ variants
 

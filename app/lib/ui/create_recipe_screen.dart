@@ -58,7 +58,8 @@ class CreateRecipeScreen extends StatefulWidget {
 class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   late final Recipe _draft;
   late final TextEditingController _name, _subtitle, _restaurant, _serves,
-      _prep, _cook, _headnote, _notes, _yieldCount, _yieldUnit, _servesPer;
+      _prep, _cook, _headnote, _notes, _yieldCount, _yieldUnit, _servesPer,
+      _perShelf;
   final List<_IngRow> _ing = [];
   final List<TextEditingController> _steps = [];
   final _tagInput = TextEditingController();
@@ -90,6 +91,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _yieldUnit = TextEditingController(text: _draft.yieldUnit);
     _servesPer =
         TextEditingController(text: _draft.servesPerUnit?.toString() ?? '');
+    _perShelf = TextEditingController(text: _draft.perShelf?.toString() ?? '');
     _prep = TextEditingController(text: _draft.prep?.toString() ?? '');
     _cook = TextEditingController(text: _draft.cook?.toString() ?? '');
     _headnote = TextEditingController(text: _draft.headnote);
@@ -115,7 +117,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   void dispose() {
     for (final c in [
       _name, _subtitle, _restaurant, _serves, _prep, _cook, _headnote, _notes,
-      _yieldCount, _yieldUnit, _servesPer, _tagInput, ..._steps
+      _yieldCount, _yieldUnit, _servesPer, _perShelf, _tagInput, ..._steps
     ]) {
       c.dispose();
     }
@@ -138,6 +140,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _draft.yieldCount = int.tryParse(_yieldCount.text.trim());
     _draft.yieldUnit = _yieldUnit.text.trim();
     _draft.servesPerUnit = int.tryParse(_servesPer.text.trim());
+    _draft.perShelf = int.tryParse(_perShelf.text.trim());
     _draft.prep = int.tryParse(_prep.text.trim());
     _draft.cook = int.tryParse(_cook.text.trim());
     _draft.headnote = _headnote.text.trim();
@@ -184,6 +187,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           t(_yieldCount).isNotEmpty ||
           t(_yieldUnit).isNotEmpty ||
           t(_servesPer).isNotEmpty ||
+          t(_perShelf).isNotEmpty ||
           _ing.any((r) => r.text.text.trim().isNotEmpty) ||
           _steps.any((c) => c.text.trim().isNotEmpty);
     }
@@ -198,6 +202,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         t(_yieldCount) != (o.yieldCount?.toString() ?? '') ||
         t(_yieldUnit) != o.yieldUnit ||
         t(_servesPer) != (o.servesPerUnit?.toString() ?? '') ||
+        t(_perShelf) != (o.perShelf?.toString() ?? '') ||
         t(_prep) != (o.prep?.toString() ?? '') ||
         t(_cook) != (o.cook?.toString() ?? '')) {
       return true;
@@ -501,6 +506,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         _labelledNumber('Each one serves', _servesPer),
         const SizedBox(height: 10),
         _labelledNumber('Or, total servings', _serves),
+        const SizedBox(height: 10),
+        // Used by the bake-day planner: the oven brings the shelves, this
+        // says how many of THESE fit on one.
+        _labelledNumber('Fit on one oven shelf', _perShelf),
         const SizedBox(height: 8),
         Text(
           'A cake is 1 cake and 12 servings; a cupcake is 1 of each. Costing '
