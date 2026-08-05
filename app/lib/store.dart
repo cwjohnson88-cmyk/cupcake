@@ -922,7 +922,7 @@ class Store extends ChangeNotifier {
     for (final d in e.dishes) {
       final r = byId(d.recipeId);
       if (r == null) continue;
-      final base = r.serves ?? 0;
+      final base = r.totalServings ?? 0;
       final factor = base > 0 ? d.servings / base : 1.0;
       for (final it in r.groups.expand((g) => g.items)) {
         map.putIfAbsent(aisleFor(it.text), () => []).add((

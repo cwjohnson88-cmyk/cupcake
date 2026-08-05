@@ -7,38 +7,75 @@ import '../models.dart';
 import '../store.dart';
 import 'pricebook_screen.dart' show editPriceItemSheet;
 
-/// Ask for a recipe's yield so a per-serving cost can be derived.
-class _ServesDialog extends StatefulWidget {
-  final int? initial;
-  const _ServesDialog({this.initial});
+/// What one batch makes — captured inline so the per-unit and per-serving
+/// costs can be derived. Owns its controllers (never dispose after an await).
+class _YieldDialog extends StatefulWidget {
+  final Recipe recipe;
+  const _YieldDialog(this.recipe);
   @override
-  State<_ServesDialog> createState() => _ServesDialogState();
+  State<_YieldDialog> createState() => _YieldDialogState();
 }
 
-class _ServesDialogState extends State<_ServesDialog> {
-  late final TextEditingController _c =
-      TextEditingController(text: widget.initial?.toString() ?? '');
+class _YieldDialogState extends State<_YieldDialog> {
+  late final _count = TextEditingController(
+      text: widget.recipe.yieldCount?.toString() ?? '');
+  late final _unit = TextEditingController(text: widget.recipe.yieldUnit);
+  late final _per = TextEditingController(
+      text: widget.recipe.servesPerUnit?.toString() ?? '');
 
   @override
   void dispose() {
-    _c.dispose();
+    _count.dispose();
+    _unit.dispose();
+    _per.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
         backgroundColor: Brand.paper,
-        title: const Text('How many does this serve?',
+        title: const Text('What does one batch make?',
             style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
-        content: TextField(
-          controller: _c,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-              labelText: 'Servings', hintText: 'e.g. 4'),
-          onSubmitted: (_) => _submit(),
-        ),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            SizedBox(
+              width: 74,
+              child: TextField(
+                controller: _count,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                    labelText: 'Makes', hintText: '24'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _unit,
+                textCapitalization: TextCapitalization.none,
+                decoration: const InputDecoration(
+                    labelText: 'of what', hintText: 'cupcakes, loaves, cake'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _per,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'Servings in each one',
+              hintText: 'a cake is 12 slices; a cupcake is 1',
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Leave the last one blank if each one is a single serving.',
+            style: TextStyle(color: Brand.muted, fontSize: 12, height: 1.4),
+          ),
+        ]),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
@@ -52,13 +89,18 @@ class _ServesDialogState extends State<_ServesDialog> {
       );
 
   void _submit() {
-    final n = int.tryParse(_c.text.trim()) ?? 0;
+    final n = int.tryParse(_count.text.trim()) ?? 0;
     if (n <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Enter a number of servings')));
+          const SnackBar(content: Text('Enter how many one batch makes')));
       return;
     }
-    Navigator.pop(context, n);
+    final per = int.tryParse(_per.text.trim());
+    Navigator.pop(context, (
+      count: n,
+      unit: _unit.text.trim(),
+      per: (per != null && per > 0) ? per : null,
+    ));
   }
 }
 
@@ -81,13 +123,12 @@ class CostingScreen extends StatelessWidget {
         builder: (context, _) {
           if (store.priceBook.isEmpty) return _noBook(context);
           final rc = costRecipe(recipe, store.priceBook);
-          final per = rc.perServing(recipe.serves);
           return Column(children: [
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
-                  _summary(rc, per),
+                  _summary(rc),
                   const SizedBox(height: 14),
                   Text('INGREDIENTS',
                       style: TextStyle(
@@ -100,14 +141,14 @@ class CostingScreen extends StatelessWidget {
                 ],
               ),
             ),
-            _applyBar(context, rc, per),
+            _applyBar(context, rc),
           ]);
         },
       ),
     );
   }
 
-  Widget _summary(RecipeCost rc, double per) => Container(
+  Widget _summary(RecipeCost rc) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
             color: Brand.wash, borderRadius: BorderRadius.circular(14)),
@@ -119,16 +160,21 @@ class CostingScreen extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: Brand.leaf)),
           const SizedBox(height: 10),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            _big(money(rc.total, cents: true), 'whole recipe'),
-            const SizedBox(width: 24),
-            if (recipe.serves != null && recipe.serves! > 0)
-              _big(money(per, cents: true), 'per serving (÷ ${recipe.serves})'),
+          // Three readings of one batch cost: what the mix cost, what one of
+          // the things it made cost, what one portion cost.
+          Wrap(spacing: 24, runSpacing: 12, children: [
+            _big(money(rc.perBatch, cents: true), 'per batch'),
+            if (rc.perUnit != null)
+              _big(money(rc.perUnit!, cents: true),
+                  'per ${recipe.unitLabel} (÷ ${rc.yieldCount})'),
+            if (rc.perServing != null && rc.perServing != rc.perUnit)
+              _big(money(rc.perServing!, cents: true),
+                  'per serving (÷ ${rc.totalServings})'),
           ]),
           const SizedBox(height: 10),
           Text(
             '${rc.costed} of ${rc.lines.length} ingredients priced'
-            '${rc.needsAttention > 0 ? " · ${rc.needsAttention} need a price or matching unit" : ""}.',
+            '${rc.needsAttention > 0 ? " · ${rc.needsAttention} ${rc.needsAttention == 1 ? "needs" : "need"} a price or matching unit" : ""}.',
             style: TextStyle(color: Brand.muted, fontSize: 12.5, height: 1.4),
           ),
         ]),
@@ -213,17 +259,18 @@ class CostingScreen extends StatelessWidget {
             style: const TextStyle(fontSize: 13)),
       );
 
-  Widget _applyBar(BuildContext context, RecipeCost rc, double per) {
+  Widget _applyBar(BuildContext context, RecipeCost rc) {
     // Without a serving count we can't derive a per-serving figure — applying
-    // the whole-recipe total as "per serving" would silently inflate every
+    // the whole-batch total as "per serving" would silently inflate every
     // event's food cost and margin that uses this dish.
-    final knowsYield = recipe.serves != null && recipe.serves! > 0;
+    final per = rc.perServing;
+    final knowsYield = per != null;
     final canApply = rc.costed > 0 && knowsYield;
     final String hint;
     if (rc.costed == 0) {
       hint = 'Add prices to your ingredients first';
     } else if (!knowsYield) {
-      hint = 'Set how many this recipe serves to get a per-serving cost';
+      hint = 'Say what one batch makes to get a per-serving cost';
     } else {
       hint = 'Sets food cost to ${money(per, cents: true)}/serving';
     }
@@ -244,9 +291,8 @@ class CostingScreen extends StatelessWidget {
         ),
         if (!knowsYield && rc.costed > 0)
           TextButton(
-            onPressed: () => _askServes(context),
-            child: Text('Set servings',
-                style: TextStyle(color: Brand.leaf)),
+            onPressed: () => _askYield(context),
+            child: Text('Set yield', style: TextStyle(color: Brand.leaf)),
           )
         else
           FilledButton(
@@ -270,14 +316,17 @@ class CostingScreen extends StatelessWidget {
     );
   }
 
-  /// Capture the recipe's yield inline so the per-serving cost can be derived.
-  Future<void> _askServes(BuildContext context) async {
-    final n = await showDialog<int>(
+  /// Capture the recipe's yield inline so the per-unit and per-serving costs
+  /// can be derived.
+  Future<void> _askYield(BuildContext context) async {
+    final r = await showDialog<({int count, String unit, int? per})>(
       context: context,
-      builder: (ctx) => _ServesDialog(initial: recipe.serves),
+      builder: (ctx) => _YieldDialog(recipe),
     );
-    if (n == null) return;
-    recipe.serves = n;
+    if (r == null) return;
+    recipe.yieldCount = r.count;
+    recipe.yieldUnit = r.unit;
+    recipe.servesPerUnit = r.per;
     store.saveRecipe(recipe);
   }
 

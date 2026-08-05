@@ -193,7 +193,7 @@ Future<Map<String, num>> estimateNutrition(Recipe r) async {
   if (ingredients.trim().isEmpty) {
     throw AiException('Add some ingredients first.');
   }
-  final serves = (r.serves ?? 1) < 1 ? 1 : (r.serves ?? 1);
+  final serves = (r.totalServings ?? 1) < 1 ? 1 : (r.totalServings ?? 1);
 
   if (!aiAvailable) {
     throw AiException(

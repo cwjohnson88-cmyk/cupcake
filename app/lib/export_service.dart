@@ -158,7 +158,7 @@ Future<String?> exportPdf() async {
     }
 
     final meta = <String>[];
-    if (r.serves != null) meta.add('Serves ${r.serves}');
+    if (r.yieldLabel.isNotEmpty) meta.add('Makes ${r.yieldLabel}');
     if (r.prep != null) meta.add('Prep ${r.prep} min');
     if (r.cook != null) meta.add('Cook ${r.cook} min');
     if (r.heat > 0) meta.add('Heat ${'*' * r.heat}');

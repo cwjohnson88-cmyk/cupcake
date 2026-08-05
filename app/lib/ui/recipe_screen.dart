@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../ai_service.dart';
+import '../bakers.dart';
 import '../brand.dart';
 import '../format.dart';
 import '../image_pick.dart';
@@ -310,21 +311,33 @@ class _Body extends StatelessWidget {
                 style:
                     TextStyle(fontSize: 9, letterSpacing: 1, color: Brand.muted)),
             const SizedBox(height: 3),
-            DefaultTextStyle(
+            // .merge, not a bare DefaultTextStyle: replacing the inherited
+            // style drops the theme's font family, and these values quietly
+            // rendered in the system sans instead of Spectral.
+            DefaultTextStyle.merge(
                 style: TextStyle(
                     fontWeight: FontWeight.w600, color: Brand.ink, fontSize: 13),
                 child: v),
           ],
         );
     String mins(int? m) => m == null ? '—' : '$m min';
+    final makes = r.yieldLabel;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        cell('Serves', Text(r.serves?.toString() ?? '—')),
-        cell('Prep', Text(mins(r.prep))),
-        cell('Cook', Text(mins(r.cook))),
-        cell('Heat', HeatMarks(r.heat, size: 13)),
-      ]),
+      child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+                child: cell(
+                    'Makes',
+                    Text(makes.isEmpty ? '—' : makes,
+                        maxLines: 2, overflow: TextOverflow.ellipsis))),
+            const SizedBox(width: 10),
+            cell('Prep', Text(mins(r.prep))),
+            cell('Cook', Text(mins(r.cook))),
+            cell('Heat', HeatMarks(r.heat, size: 13)),
+          ]),
     );
   }
 
@@ -393,20 +406,37 @@ class _Ingredients extends StatefulWidget {
 }
 
 class _IngredientsState extends State<_Ingredients> {
-  late int? _serves = widget.r.serves;
+  late int? _serves = widget.r.totalServings;
+
+  /// Whole batches to mix. A bakery scales in batches, not in portions — you
+  /// can't mix 1.4 of a cookie dough and expect the same cookie.
+  int _batches = 1;
+
+  /// A recipe that says what it yields scales by the batch; one that only
+  /// says how many it serves falls back to the portion stepper.
+  bool get _byBatch => (widget.r.yieldCount ?? 0) > 0;
 
   double get _factor {
-    final base = widget.r.serves;
+    if (_byBatch) return _batches.toDouble();
+    final base = widget.r.totalServings;
     if (base == null || base <= 0 || _serves == null) return 1.0;
     return _serves! / base;
   }
 
   String _scaled(String text) => scaleIngredient(text, _factor);
 
+  /// The scaled weight of one ingredient, shown beside the line so a weighed
+  /// recipe stays weighed after scaling.
+  String? _scaledGrams(Ingredient i) {
+    final g = i.grams;
+    if (g == null) return null;
+    return '${fmtGrams(g * _factor)} g';
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = widget.r;
-    final canScale = r.serves != null && r.serves! > 0;
+    final canScale = (r.totalServings ?? 0) > 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         const SectionLabel('Ingredients'),
@@ -426,7 +456,7 @@ class _IngredientsState extends State<_Ingredients> {
           style: TextButton.styleFrom(foregroundColor: Brand.leaf),
         ),
       ]),
-      if (canScale) _servesStepper(),
+      if (_byBatch) _batchStepper() else if (canScale) _servesStepper(),
       for (final g in r.groups)
         if (g.items.isNotEmpty)
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -440,24 +470,113 @@ class _IngredientsState extends State<_Ingredients> {
                         color: Brand.muted,
                         fontWeight: FontWeight.w600)),
               ),
-            ...g.items.map((it) => Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('•  ', style: TextStyle(color: Brand.leaf)),
-                        Expanded(
-                            child: Text(_scaled(it.text),
-                                style: TextStyle(
-                                    color: Brand.inkSoft, height: 1.4))),
-                      ]),
-                )),
+            ...g.items.map((it) {
+              final w = _scaledGrams(it);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('•  ', style: TextStyle(color: Brand.leaf)),
+                      Expanded(
+                          child: Text(_scaled(it.text),
+                              style:
+                                  TextStyle(color: Brand.inkSoft, height: 1.4))),
+                      if (w != null) ...[
+                        const SizedBox(width: 8),
+                        Text(w,
+                            style: TextStyle(
+                                fontFamily: Brand.displayFace,
+                                color: Brand.ink,
+                                fontSize: 13.5)),
+                      ],
+                    ]),
+              );
+            }),
           ]),
+      // The formula lives with the ingredients and moves with them: scale to
+      // three batches and the weights below must be the weights you'd put on
+      // the scale, not the single-batch ones.
+      const SizedBox(height: 22),
+      _Formula(r, factor: _factor),
     ]);
   }
 
+  /// Scale in whole batches, and answer the question a baker actually asks:
+  /// "I need 300 of these — how many batches is that?"
+  Widget _batchStepper() {
+    final r = widget.r;
+    final made = (r.yieldCount ?? 0) * _batches;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 2),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+                color: Brand.wash, borderRadius: BorderRadius.circular(22)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              _round(Icons.remove, () {
+                if (_batches > 1) setState(() => _batches--);
+              }),
+              // Flexible, not fixed: "3 batches · 72 cinnamon rolls" has to
+              // survive a narrow phone without overflowing the pill.
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                      '$_batches ${_batches == 1 ? "batch" : "batches"} · $made '
+                      '${made == 1 ? r.unitLabel : (r.yieldUnit.trim().isEmpty ? "units" : r.yieldUnit.trim())}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontFamily: Brand.displayFace,
+                          fontSize: 15,
+                          color: Brand.ink)),
+                ),
+              ),
+              _round(Icons.add, () {
+                if (_batches < 99) setState(() => _batches++);
+              }),
+            ]),
+          ),
+          TextButton(
+            onPressed: _askHowMany,
+            child: Text('How many do you need?',
+                style: TextStyle(color: Brand.leaf, fontSize: 13)),
+          ),
+          if (_batches != 1)
+            TextButton(
+              onPressed: () => setState(() => _batches = 1),
+              child: Text('reset', style: TextStyle(color: Brand.muted)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Work backwards from a number needed to whole batches, and say plainly how
+  /// many spares that leaves — the spare count is the part people get wrong.
+  Future<void> _askHowMany() async {
+    final n = await showDialog<int>(
+      context: context,
+      builder: (ctx) => _HowManyDialog(widget.r),
+    );
+    if (n == null || !mounted) return;
+    final plan = batchesFor(widget.r, n);
+    if (plan == null) return;
+    setState(() => _batches = plan.batches);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('${plan.batches} '
+          '${plan.batches == 1 ? "batch" : "batches"} makes ${plan.made}'
+          '${plan.spare > 0 ? " — ${plan.spare} spare" : " exactly"}'),
+    ));
+  }
+
   Widget _servesStepper() {
-    final changed = _serves != widget.r.serves;
+    final changed = _serves != widget.r.totalServings;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8, top: 2),
       child: Row(children: [
@@ -483,7 +602,7 @@ class _IngredientsState extends State<_Ingredients> {
         ),
         if (changed)
           TextButton(
-            onPressed: () => setState(() => _serves = widget.r.serves),
+            onPressed: () => setState(() => _serves = widget.r.totalServings),
             child: Text('reset', style: TextStyle(color: Brand.muted)),
           ),
       ]),
@@ -500,6 +619,183 @@ class _IngredientsState extends State<_Ingredients> {
           padding: const EdgeInsets.all(8),
           child: Icon(icon, size: 20, color: Brand.leaf),
         ),
+      );
+}
+
+/// "I need 300 cookies" — the top of the backwards-planning chain.
+class _HowManyDialog extends StatefulWidget {
+  final Recipe r;
+  const _HowManyDialog(this.r);
+  @override
+  State<_HowManyDialog> createState() => _HowManyDialogState();
+}
+
+class _HowManyDialogState extends State<_HowManyDialog> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final n = int.tryParse(_c.text.trim()) ?? 0;
+    if (n <= 0) return;
+    Navigator.pop(context, n);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = widget.r.yieldUnit.trim().isEmpty
+        ? 'units'
+        : widget.r.yieldUnit.trim();
+    return AlertDialog(
+      backgroundColor: Brand.paper,
+      title: Text('How many do you need?',
+          style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
+      content: TextField(
+        controller: _c,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(labelText: unit, hintText: 'e.g. 300'),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: TextStyle(color: Brand.muted))),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
+          onPressed: _submit,
+          child: const Text('Work it out'),
+        ),
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------ formula
+
+/// The recipe read as a baker's formula: every weight as a percentage of the
+/// flour, flours first, plus the two numbers a baker checks at a glance —
+/// total dough weight and hydration.
+///
+/// Shows nothing at all until weights exist; a recipe written in cups is still
+/// a perfectly good recipe, it just isn't a formula yet.
+class _Formula extends StatelessWidget {
+  final Recipe recipe;
+
+  /// How many batches the ingredient list above is showing. Weights follow it;
+  /// percentages don't, because a formula is the same formula at any scale.
+  final double factor;
+  const _Formula(this.recipe, {this.factor = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    final weighed = recipe.groups
+        .expand((g) => g.items)
+        .where((i) => i.grams != null)
+        .length;
+    if (weighed == 0) return const SizedBox.shrink();
+
+    final r = factor == 1
+        ? recipe
+        : scaleByFactor(recipe, factor, newId: recipe.id);
+    final flour = flourWeight(r);
+    final total = totalWeight(r);
+    final hyd = hydration(r);
+    final missing = unweighed(r).length;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionLabel("Baker's formula"),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+              color: Brand.wash, borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(spacing: 22, runSpacing: 10, children: [
+              _stat('${fmtGrams(total)} g', 'total weight'),
+              if (flour > 0) _stat('${fmtGrams(flour)} g', 'flour (100%)'),
+              if (hyd != null && hyd > 0) _stat(fmtPct(hyd), 'hydration'),
+            ]),
+            if (flour > 0) ...[
+              const SizedBox(height: 14),
+              Divider(color: Brand.rule, height: 1),
+              const SizedBox(height: 10),
+              for (final l in formula(r)) _line(l),
+            ],
+            if (flour <= 0) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Tap the grain icon on your flours in the editor to see '
+                "baker's percentages.",
+                style: TextStyle(color: Brand.muted, fontSize: 12.5, height: 1.4),
+              ),
+            ],
+            if (missing > 0) ...[
+              const SizedBox(height: 10),
+              Text(
+                '$missing ${missing == 1 ? "ingredient has" : "ingredients have"} '
+                'no weight yet, so they are not in these totals.',
+                style: TextStyle(color: Brand.gold, fontSize: 12.5, height: 1.4),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _stat(String value, String label) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value,
+              style: TextStyle(
+                  fontFamily: Brand.displayFace,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                  color: Brand.ink)),
+          Text(label, style: TextStyle(color: Brand.muted, fontSize: 11.5)),
+        ],
+      );
+
+  Widget _line(FormulaLine l) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          if (l.ingredient.isFlour)
+            Padding(
+              padding: const EdgeInsets.only(right: 5),
+              child: Icon(Icons.grain, size: 13, color: Brand.leaf),
+            ),
+          Expanded(
+            child: Text(l.ingredient.text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Brand.inkSoft, fontSize: 13.5)),
+          ),
+          SizedBox(
+            width: 66,
+            child: Text(l.grams == null ? '—' : '${fmtGrams(l.grams!)} g',
+                textAlign: TextAlign.right,
+                style: TextStyle(color: Brand.ink, fontSize: 13.5)),
+          ),
+          SizedBox(
+            width: 62,
+            child: Text(l.pct == null ? '—' : fmtPct(l.pct!),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontFamily: Brand.displayFace,
+                    color: l.ingredient.isFlour ? Brand.leaf : Brand.ink,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5)),
+          ),
+        ]),
       );
 }
 

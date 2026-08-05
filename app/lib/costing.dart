@@ -212,14 +212,37 @@ class LineCost {
 }
 
 /// A whole recipe costed. `total` sums only the confidently-costed lines.
+///
+/// A bakery reads this cost three ways off the same batch: what the mix cost,
+/// what one of the things it made cost (that's what you sell by), and what one
+/// portion cost (that's what carries over to an event's per-head figure).
+/// [perUnit] and [perServing] are null when the recipe hasn't said what it
+/// yields — better to ask than to label a whole batch "per serving".
 class RecipeCost {
   final List<LineCost> lines;
   final double total;
-  RecipeCost(this.lines, this.total);
+
+  /// Units one batch makes, and portions one batch feeds — copied off the
+  /// recipe at cost time so the three figures travel together.
+  final int? yieldCount;
+  final int? totalServings;
+
+  RecipeCost(this.lines, this.total, {this.yieldCount, this.totalServings});
+
   int get costed => lines.where((l) => l.status == 'ok').length;
   int get needsAttention => lines.where((l) => l.status != 'ok').length;
-  double perServing(int? serves) =>
-      (serves != null && serves > 0) ? total / serves : total;
+
+  /// The whole mix — every line added up.
+  double get perBatch => total;
+
+  /// One cupcake, one loaf, one cake.
+  double? get perUnit =>
+      (yieldCount != null && yieldCount! > 0) ? total / yieldCount! : null;
+
+  /// One portion — a slice of the cake, not the whole cake.
+  double? get perServing => (totalServings != null && totalServings! > 0)
+      ? total / totalServings!
+      : null;
 }
 
 PriceItem? _bestMatch(String name, List<PriceItem> book) {
@@ -262,5 +285,6 @@ RecipeCost costRecipe(Recipe r, List<PriceItem> book) {
   }
   final total =
       lines.where((l) => l.cost != null).fold(0.0, (s, l) => s + l.cost!);
-  return RecipeCost(lines, total);
+  return RecipeCost(lines, total,
+      yieldCount: r.yieldCount, totalServings: r.totalServings);
 }

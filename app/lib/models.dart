@@ -71,6 +71,13 @@ class Recipe {
   /// This is what a bakery costs and prices against, not 'serves'.
   int? yieldCount;
   String yieldUnit;
+
+  /// How many portions ONE of those units gives: a cake is 12 slices, a loaf
+  /// is 14, a cupcake is 1. Blank means one — a cupcake is its own serving.
+  ///
+  /// Yield and servings are two different axes and a bakery needs both: yield
+  /// is what you sell by, servings is what you feed people by.
+  int? servesPerUnit;
   String headnote; // description / the story
   List<IngredientGroup> groups;
   List<MethodStep> method;
@@ -95,6 +102,7 @@ class Recipe {
     this.cook,
     this.yieldCount,
     this.yieldUnit = '',
+    this.servesPerUnit,
     this.headnote = '',
     List<IngredientGroup>? groups,
     List<MethodStep>? method,
@@ -126,6 +134,54 @@ class Recipe {
   String? get coverPhoto => photos.isNotEmpty ? photos.first : null;
   int get ingredientCount => groups.fold(0, (n, g) => n + g.items.length);
 
+  /// How many portions ONE BATCH feeds — yield × portions-per-unit.
+  ///
+  /// A recipe that only ever said "serves 8" (the Soufflé heritage, and how a
+  /// home baker still writes a tray bake) keeps working: with no yield
+  /// recorded this is simply `serves`. Null means the recipe hasn't said, and
+  /// callers must not invent a number.
+  int? get totalServings {
+    final y = yieldCount;
+    if (y != null && y > 0) return y * (servesPerUnit ?? 1);
+    return serves;
+  }
+
+  /// The yield unit as ONE of the thing — "cupcakes" reads back as "cupcake"
+  /// so a cost can be labelled "per cupcake". Falls back to "unit".
+  String get unitLabel {
+    final u = yieldUnit.trim();
+    if (u.isEmpty) return 'unit';
+    final low = u.toLowerCase();
+    if (low.endsWith('ies') && u.length > 4) {
+      return '${u.substring(0, u.length - 3)}y'; // pastries -> pastry
+    }
+    if (low.endsWith('ves') && u.length > 4) {
+      return '${u.substring(0, u.length - 3)}f'; // loaves -> loaf
+    }
+    if (low.endsWith('es') && (low.endsWith('xes') || low.endsWith('ches') ||
+        low.endsWith('shes') || low.endsWith('sses'))) {
+      return u.substring(0, u.length - 2); // batches -> batch
+    }
+    if (low.endsWith('s') && !low.endsWith('ss') && u.length > 2) {
+      return u.substring(0, u.length - 1); // cupcakes -> cupcake
+    }
+    return u;
+  }
+
+  /// What the recipe makes, in words: "24 cupcakes", "2 loaves (28 servings)",
+  /// "serves 8". Empty when the recipe hasn't said what it produces.
+  String get yieldLabel {
+    final y = yieldCount;
+    if (y == null || y <= 0) {
+      return serves != null && serves! > 0 ? 'serves $serves' : '';
+    }
+    final unit = yieldUnit.trim().isEmpty ? 'batch' : yieldUnit.trim();
+    final head = '$y $unit';
+    final spu = servesPerUnit;
+    if (spu == null || spu <= 1) return head;
+    return '$head (${y * spu} servings)';
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -138,6 +194,7 @@ class Recipe {
         if (cook != null) 'cook': cook,
         if (yieldCount != null) 'yieldCount': yieldCount,
         if (yieldUnit.isNotEmpty) 'yieldUnit': yieldUnit,
+        if (servesPerUnit != null) 'servesPerUnit': servesPerUnit,
         'headnote': headnote,
         'groups': groups.map((e) => e.toJson()).toList(),
         'method': method.map((e) => e.toJson()).toList(),
@@ -163,6 +220,7 @@ class Recipe {
         cook: (j['cook'] as num?)?.toInt(),
         yieldCount: (j['yieldCount'] as num?)?.toInt(),
         yieldUnit: j['yieldUnit'] as String? ?? '',
+        servesPerUnit: (j['servesPerUnit'] as num?)?.toInt(),
         headnote: j['headnote'] as String? ?? '',
         groups: ((j['groups'] as List?) ?? const [])
             .map((e) => IngredientGroup.fromJson(e as Map))

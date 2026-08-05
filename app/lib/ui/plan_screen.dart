@@ -466,8 +466,9 @@ class _PlannerState extends State<_Planner> {
       for (final id in store.planFor(key, slot)) {
         final r = Repo.I.byId(id);
         if (r == null) continue;
-        final factor = (heads > 0 && r.serves != null && r.serves! > 0)
-            ? heads / r.serves!
+        final base = r.totalServings;
+        final factor = (heads > 0 && base != null && base > 0)
+            ? heads / base
             : 1.0;
         n += store.addShopping(
             r.groups.expand((g) => g.items).map((i) => scaleIngredient(i.text, factor)),

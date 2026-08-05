@@ -9,6 +9,23 @@
 // widget tree and safe to call from a build method.
 import 'models.dart';
 
+/// A weight the way a baker writes it: whole grams once you're past 100 (nobody
+/// weighs 4523.7g of flour), one decimal below that for the yeast and salt.
+String fmtGrams(double g) {
+  if (!g.isFinite) return '—';
+  if (g.abs() >= 100) return g.round().toString();
+  final s = g.toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
+
+/// A baker's percentage as written on a formula sheet — one decimal, and no
+/// trailing ".0" on the round numbers.
+String fmtPct(double p) {
+  if (!p.isFinite) return '—';
+  final s = p.toStringAsFixed(1);
+  return '${s.endsWith('.0') ? s.substring(0, s.length - 2) : s}%';
+}
+
 /// Total flour weight in a recipe, in grams. This is the 100%.
 ///
 /// Returns 0 if nothing is flagged as flour or no weights are recorded — in

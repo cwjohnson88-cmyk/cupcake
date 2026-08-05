@@ -9,9 +9,45 @@ import '../models.dart';
 import '../store.dart';
 import 'widgets.dart';
 
+/// One editable ingredient row: the line as written, its weight, and whether
+/// it counts as flour. Weight and flour are what turn a recipe into a baker's
+/// formula, so they live beside the text rather than behind a second screen.
+class _IngRow {
+  final TextEditingController text;
+  final TextEditingController grams;
+  bool isFlour;
+  /// Carried through untouched — the editor doesn't edit allergens, but it
+  /// must not silently drop them on save either.
+  final List<String> allergens;
+
+  _IngRow({String text = '', double? grams, this.isFlour = false,
+      List<String>? allergens})
+      : text = TextEditingController(text: text),
+        grams = TextEditingController(text: _g(grams)),
+        allergens = allergens ?? [];
+
+  /// Weights are stored as doubles but read as "500", not "500.0".
+  static String _g(double? v) {
+    if (v == null) return '';
+    return v == v.roundToDouble() ? v.round().toString() : v.toString();
+  }
+
+  double? get gramsValue {
+    final t = grams.text.trim();
+    if (t.isEmpty) return null;
+    final v = double.tryParse(t);
+    return (v != null && v > 0) ? v : null;
+  }
+
+  void dispose() {
+    text.dispose();
+    grams.dispose();
+  }
+}
+
 /// Create or edit a recipe — the Hungry for Thailand box structure, editable:
-/// name, subtitle, where, serves/prep/cook, heat, description, Ingredients,
-/// Method, Notes, and photos.
+/// name, subtitle, where, yield/serves/prep/cook, heat, description,
+/// Ingredients (with weights), Method, Notes, and photos.
 class CreateRecipeScreen extends StatefulWidget {
   final Recipe? edit;
   const CreateRecipeScreen({super.key, this.edit});
@@ -22,8 +58,8 @@ class CreateRecipeScreen extends StatefulWidget {
 class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   late final Recipe _draft;
   late final TextEditingController _name, _subtitle, _restaurant, _serves,
-      _prep, _cook, _headnote, _notes;
-  final List<TextEditingController> _ing = [];
+      _prep, _cook, _headnote, _notes, _yieldCount, _yieldUnit, _servesPer;
+  final List<_IngRow> _ing = [];
   final List<TextEditingController> _steps = [];
   final _tagInput = TextEditingController();
   late int _heat;
@@ -49,6 +85,11 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _subtitle = TextEditingController(text: _draft.subtitle);
     _restaurant = TextEditingController(text: _draft.restaurant);
     _serves = TextEditingController(text: _draft.serves?.toString() ?? '');
+    _yieldCount =
+        TextEditingController(text: _draft.yieldCount?.toString() ?? '');
+    _yieldUnit = TextEditingController(text: _draft.yieldUnit);
+    _servesPer =
+        TextEditingController(text: _draft.servesPerUnit?.toString() ?? '');
     _prep = TextEditingController(text: _draft.prep?.toString() ?? '');
     _cook = TextEditingController(text: _draft.cook?.toString() ?? '');
     _headnote = TextEditingController(text: _draft.headnote);
@@ -57,9 +98,13 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _category = _draft.category;
     _tags = [..._draft.tags];
     for (final it in _draft.groups.expand((g) => g.items)) {
-      _ing.add(TextEditingController(text: it.text));
+      _ing.add(_IngRow(
+          text: it.text,
+          grams: it.grams,
+          isFlour: it.isFlour,
+          allergens: [...it.allergens]));
     }
-    if (_ing.isEmpty) _ing.add(TextEditingController());
+    if (_ing.isEmpty) _ing.add(_IngRow());
     for (final s in _draft.method) {
       _steps.add(TextEditingController(text: s.text));
     }
@@ -70,9 +115,12 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
   void dispose() {
     for (final c in [
       _name, _subtitle, _restaurant, _serves, _prep, _cook, _headnote, _notes,
-      _tagInput, ..._ing, ..._steps
+      _yieldCount, _yieldUnit, _servesPer, _tagInput, ..._steps
     ]) {
       c.dispose();
+    }
+    for (final r in _ing) {
+      r.dispose();
     }
     super.dispose();
   }
@@ -87,6 +135,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _draft.subtitle = _subtitle.text.trim();
     _draft.restaurant = _restaurant.text.trim();
     _draft.serves = int.tryParse(_serves.text.trim());
+    _draft.yieldCount = int.tryParse(_yieldCount.text.trim());
+    _draft.yieldUnit = _yieldUnit.text.trim();
+    _draft.servesPerUnit = int.tryParse(_servesPer.text.trim());
     _draft.prep = int.tryParse(_prep.text.trim());
     _draft.cook = int.tryParse(_cook.text.trim());
     _draft.headnote = _headnote.text.trim();
@@ -94,11 +145,11 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
     _draft.heat = _heat;
     _draft.category = _category;
     _draft.tags = _tags;
-    final items = _ing
-        .map((c) => c.text.trim())
-        .where((t) => t.isNotEmpty)
-        .map((t) => Ingredient(t))
-        .toList();
+    final items = [
+      for (final r in _ing)
+        if (r.text.text.trim().isNotEmpty)
+          Ingredient(r.text.text.trim(), r.allergens, r.gramsValue, r.isFlour)
+    ];
     _draft.groups = items.isEmpty ? [] : [IngredientGroup(items: items)];
     _draft.method = _steps
         .map((c) => c.text.trim())
@@ -130,7 +181,10 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           _heat != 0 ||
           _category.isNotEmpty ||
           _tags.isNotEmpty ||
-          _ing.any((c) => c.text.trim().isNotEmpty) ||
+          t(_yieldCount).isNotEmpty ||
+          t(_yieldUnit).isNotEmpty ||
+          t(_servesPer).isNotEmpty ||
+          _ing.any((r) => r.text.text.trim().isNotEmpty) ||
           _steps.any((c) => c.text.trim().isNotEmpty);
     }
     if (t(_name) != o.name ||
@@ -141,16 +195,28 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
         _heat != o.heat ||
         _category != o.category ||
         t(_serves) != (o.serves?.toString() ?? '') ||
+        t(_yieldCount) != (o.yieldCount?.toString() ?? '') ||
+        t(_yieldUnit) != o.yieldUnit ||
+        t(_servesPer) != (o.servesPerUnit?.toString() ?? '') ||
         t(_prep) != (o.prep?.toString() ?? '') ||
         t(_cook) != (o.cook?.toString() ?? '')) {
       return true;
     }
     if (!listEquals(_tags, o.tags)) return true;
-    final ing = _ing.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
-    if (!listEquals(
-        ing, o.groups.expand((g) => g.items).map((i) => i.text).toList())) {
-      return true;
-    }
+    // Compare the whole ingredient line — text, weight and flour flag — so a
+    // weight typed and then abandoned still prompts.
+    String sig(String text, double? grams, bool flour) =>
+        '$text|${grams ?? ''}|$flour';
+    final ing = [
+      for (final r in _ing)
+        if (r.text.text.trim().isNotEmpty)
+          sig(r.text.text.trim(), r.gramsValue, r.isFlour)
+    ];
+    final was = [
+      for (final i in o.groups.expand((g) => g.items))
+        sig(i.text, i.grams, i.isFlour)
+    ];
+    if (!listEquals(ing, was)) return true;
     final steps =
         _steps.map((c) => c.text.trim()).where((s) => s.isNotEmpty).toList();
     return !listEquals(steps, o.method.map((m) => m.text).toList());
@@ -271,9 +337,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           _field(_subtitle, 'Subtitle — cuisine, or the dish as named'),
           _field(_restaurant, 'Where you had it (restaurant, or blank for home)'),
           const SizedBox(height: 8),
+          _yieldSection(),
+          const SizedBox(height: 18),
           Row(children: [
-            Expanded(child: _num(_serves, 'Serves')),
-            const SizedBox(width: 10),
             Expanded(child: _num(_prep, 'Prep (min)')),
             const SizedBox(width: 10),
             Expanded(child: _num(_cook, 'Cook (min)')),
@@ -287,7 +353,7 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
           const SizedBox(height: 18),
           _field(_headnote, 'Description / the story', lines: 3),
           const SizedBox(height: 10),
-          _dynamicSection('Ingredients', _ing, 'e.g. 2 cloves garlic, minced'),
+          _ingredientsSection(),
           const SizedBox(height: 18),
           _dynamicSection('Method', _steps, 'Describe a step…', numbered: true),
           const SizedBox(height: 18),
@@ -403,6 +469,158 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
               borderSide: BorderSide.none),
         ),
       );
+
+  /// What one batch produces. Yield is the bakery axis (what you sell),
+  /// servings is the eating axis (what you feed) — a cake is one unit and
+  /// twelve servings, so the two can't be collapsed into one number.
+  Widget _yieldSection() =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SectionLabel('What one batch makes'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 78, child: _num(_yieldCount, 'Makes')),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _yieldUnit,
+              style: TextStyle(color: Brand.ink),
+              decoration: InputDecoration(
+                hintText: 'cupcakes, loaves, cake…',
+                isDense: true,
+                filled: true,
+                fillColor: Brand.wash,
+                border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        // Sentence-style rows: a bare "14" in a box means nothing once the
+        // hint is gone, and a hint long enough to explain it gets truncated.
+        _labelledNumber('Each one serves', _servesPer),
+        const SizedBox(height: 10),
+        _labelledNumber('Or, total servings', _serves),
+        const SizedBox(height: 8),
+        Text(
+          'A cake is 1 cake and 12 servings; a cupcake is 1 of each. Costing '
+          'uses makes × servings-in-each when you fill those in, and the '
+          'plain total otherwise.',
+          style: TextStyle(color: Brand.muted, fontSize: 12, height: 1.4),
+        ),
+      ]);
+
+  Widget _labelledNumber(String label, TextEditingController c) => Row(
+        children: [
+          Expanded(
+            child: Text(label,
+                style: TextStyle(color: Brand.inkSoft, fontSize: 14)),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(width: 92, child: _num(c, '')),
+        ],
+      );
+
+  /// Ingredients, each with an optional weight and a flour flag. Weights are
+  /// what make baker's percentages possible; the flag says which of them are
+  /// the 100%.
+  Widget _ingredientsSection() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SectionLabel('Ingredients'),
+      for (var i = 0; i < _ing.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 12, right: 6),
+              child: Text('•', style: TextStyle(color: Brand.leaf)),
+            ),
+            Expanded(
+              child: TextField(
+                controller: _ing[i].text,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: 'e.g. bread flour',
+                  isDense: true,
+                  filled: true,
+                  fillColor: Brand.wash,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 68,
+              child: TextField(
+                controller: _ing[i].grams,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                ],
+                style: TextStyle(color: Brand.ink),
+                decoration: InputDecoration(
+                  hintText: 'g',
+                  isDense: true,
+                  filled: true,
+                  fillColor: Brand.wash,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            _flourToggle(i),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.remove_circle_outline, color: Brand.muted),
+              onPressed: _ing.length == 1
+                  ? null
+                  : () {
+                      // Dispose AFTER this frame: the fields for this row are
+                      // still mounted right now, and if one holds focus the
+                      // focus-change writes back through the controller —
+                      // "used after being disposed".
+                      final gone = _ing.removeAt(i);
+                      setState(() {});
+                      WidgetsBinding.instance
+                          .addPostFrameCallback((_) => gone.dispose());
+                    },
+            ),
+          ]),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => setState(() => _ing.add(_IngRow())),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Add ingredient'),
+          style: TextButton.styleFrom(foregroundColor: Brand.leaf),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          'Weights are optional — add them and tap the grain icon on your '
+          'flours to see baker\'s percentages.',
+          style: TextStyle(color: Brand.muted, fontSize: 12, height: 1.4),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _flourToggle(int i) {
+    final on = _ing[i].isFlour;
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      tooltip: on ? 'Counts as flour (the 100%)' : 'Mark as flour',
+      icon: Icon(on ? Icons.grain : Icons.grain_outlined,
+          color: on ? Brand.leaf : Brand.muted.withValues(alpha: .55)),
+      onPressed: () => setState(() => _ing[i].isFlour = !on),
+    );
+  }
 
   void _addTag(String raw) {
     final t = raw.trim();
