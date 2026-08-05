@@ -16,6 +16,7 @@ import 'widgets.dart';
 import 'collections_screen.dart';
 import 'cook_mode_screen.dart';
 import 'create_recipe_screen.dart';
+import 'variant_screen.dart';
 
 /// Recipe detail — the Hungry for Thailand layout (photo on top, everything
 /// stacked below), now showing a USER recipe with edit / delete / photos.
@@ -153,6 +154,8 @@ class _RecipePage extends StatelessWidget {
         if (v == 'edit') {
           await Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => CreateRecipeScreen(edit: r)));
+        } else if (v == 'variant') {
+          await showMakeVariantSheet(context, r);
         } else if (v == 'book') {
           showAddToCollectionSheet(context, r.id);
         } else if (v == 'event') {
@@ -184,6 +187,7 @@ class _RecipePage extends StatelessWidget {
       },
       itemBuilder: (_) => const [
         PopupMenuItem(value: 'edit', child: Text('Edit')),
+        PopupMenuItem(value: 'variant', child: Text('Make a variant')),
         PopupMenuItem(value: 'book', child: Text('Add to book')),
         PopupMenuItem(value: 'event', child: Text('Add to catering event')),
         PopupMenuItem(value: 'share', child: Text('Share')),
@@ -288,6 +292,7 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 18),
         ],
+        _Variants(r),
         _InBooks(r),
         OutlinedButton.icon(
           onPressed: () => shareRecipe(r),
@@ -355,7 +360,12 @@ class _Body extends StatelessWidget {
               backgroundColor: Brand.leafFill,
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              // A button's textStyle replaces the theme's rather than merging
+              // with it, so the family has to be named here.
+              textStyle: const TextStyle(
+                  fontFamily: Brand.textFace,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600)),
         ),
       ]),
       const SizedBox(height: 4),
@@ -373,10 +383,11 @@ class _Body extends StatelessWidget {
                       fontWeight: FontWeight.w600)),
             ),
             Expanded(
-              child: RichText(
-                text: TextSpan(
-                  style: TextStyle(
-                      color: Brand.inkSoft, height: 1.5, fontSize: 14.5),
+              // Text.rich, not RichText: a bare RichText span starts from
+              // nothing, so the method steps — the most-read copy in the app —
+              // were rendering in the system sans instead of Spectral.
+              child: Text.rich(
+                TextSpan(
                   children: [
                     if (r.method[i].lead.isNotEmpty)
                       TextSpan(
@@ -386,6 +397,8 @@ class _Body extends StatelessWidget {
                     TextSpan(text: r.method[i].text),
                   ],
                 ),
+                style: TextStyle(
+                    color: Brand.inkSoft, height: 1.5, fontSize: 14.5),
               ),
             ),
           ]),
@@ -797,6 +810,52 @@ class _Formula extends StatelessWidget {
           ),
         ]),
       );
+}
+
+// ------------------------------------------------------------ variants
+
+/// The other versions of this recipe — gluten-free, vegan, half sugar — and,
+/// on a variant, the recipe it came from. Both directions, because a baker
+/// pulling up the vegan one at 5am needs to get back to the original just as
+/// often as the other way round.
+class _Variants extends StatelessWidget {
+  final Recipe r;
+  const _Variants(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    final parent = r.variantOf.isEmpty ? null : store.byId(r.variantOf);
+    final siblings = store
+        .variantsOf(r.variantOf.isEmpty ? r.id : r.variantOf)
+        .where((v) => v.id != r.id)
+        .toList();
+    if (parent == null && siblings.isEmpty) return const SizedBox.shrink();
+
+    Widget chip(Recipe other, {required bool isParent}) => ActionChip(
+          avatar: Icon(isParent ? Icons.arrow_upward : Icons.swap_horiz,
+              size: 16, color: Brand.leaf),
+          label: Text(isParent
+              ? (other.name.isEmpty ? 'The original' : other.name)
+              : (other.variantName.isEmpty ? other.name : other.variantName)),
+          backgroundColor: Brand.wash,
+          side: BorderSide(color: Brand.rule),
+          labelStyle: TextStyle(color: Brand.ink, fontSize: 12.5),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => RecipeScreen.single(other))),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SectionLabel(parent == null ? 'Variants' : 'Versions'),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          if (parent != null) chip(parent, isParent: true),
+          for (final v in siblings) chip(v, isParent: false),
+        ]),
+      ]),
+    );
+  }
 }
 
 // ------------------------------------------------------------ in books

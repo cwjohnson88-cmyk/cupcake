@@ -16,6 +16,8 @@ import 'package:tastebook/store.dart';
 import 'package:tastebook/ui/costing_screen.dart';
 import 'package:tastebook/ui/create_recipe_screen.dart';
 import 'package:tastebook/ui/recipe_screen.dart';
+import 'package:tastebook/ui/swaps_screen.dart';
+import 'package:tastebook/ui/variant_screen.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -125,5 +127,29 @@ void main() {
       ],
     );
     await shoot(t, CreateRecipeScreen(edit: r), 'editor_weights', h: 1100);
+  });
+
+  testWidgets('variant review', (t) async {
+    final r = Recipe(
+      id: 'v0',
+      name: 'Victoria sponge',
+      yieldCount: 1,
+      yieldUnit: 'cake',
+      servesPerUnit: 12,
+      groups: [
+        IngredientGroup(items: [
+          Ingredient('2 cups all-purpose flour, sifted', const [], 250),
+          Ingredient('225 g butter, softened', const [], 225),
+          Ingredient('1 cup whole milk'),
+          Ingredient('1 cup granulated sugar', const [], 200),
+        ])
+      ],
+    );
+    store.saveRecipe(r);
+    await shoot(t, VariantScreen(r, 'Vegan'), 'variant_review', h: 900);
+  });
+
+  testWidgets('substitution library', (t) async {
+    await shoot(t, const SwapsScreen(), 'swap_library', h: 1100);
   });
 }

@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
 import 'quantity.dart';
+import 'substitutions.dart' show starterLibrary;
 
 /// User state persisted with shared_preferences. A single global [store]
 /// notifies listeners so screens rebuild when the user creates/edits a recipe,
@@ -25,6 +26,7 @@ class Store extends ChangeNotifier {
   static const _kEvents = 'events';
   static const _kMenus = 'menus';
   static const _kPrices = 'price_book';
+  static const _kSwaps = 'swaps';
   static const _kBusiness = 'business';
   static const _kClients = 'clients';
   static const _kTextScale = 'text_scale';
@@ -52,6 +54,7 @@ class Store extends ChangeNotifier {
   final List<CateringEvent> events = []; // catering jobs / banquets
   final List<Menu> menus = []; // reusable tasting/seasonal menus
   final List<PriceItem> priceBook = []; // ingredient prices
+  final List<Swap> swaps = []; // substitution library (seeded on first run)
   final List<OverheadItem> overhead = []; // recurring monthly business costs
   final List<Client> clients = []; // catering / private-chef clients (CRM)
   double bizMonthlyRevenue = 0; // expected monthly sales
@@ -98,6 +101,20 @@ class Store extends ChangeNotifier {
 
   Future<void> load() async {
     _p = await SharedPreferences.getInstance();
+    // Load onto a clean slate. Every section below ADDS, so a second load —
+    // after a restore, or in a test — used to double everything it found.
+    for (final list in [
+      recipes, products, collections, people, events, menus, priceBook,
+      swaps, overhead, clients, shopping
+    ]) {
+      list.clear();
+    }
+    for (final map in [mealPlan, mealAttendees, notes, userPhotos]) {
+      map.clear();
+    }
+    favorites.clear();
+    makeNext.clear();
+    loadErrors.clear();
     _section('recipes',
         () => _eachRecord(_p.getString(_kRecipes), (m) => recipes.add(Recipe.fromJson(m))));
     favorites.addAll((_p.getStringList(_kFav) ?? const []));
@@ -125,6 +142,15 @@ class Store extends ChangeNotifier {
         () => _eachRecord(_p.getString(_kMenus), (m) => menus.add(Menu.fromJson(m))));
     _section('price book',
         () => _eachRecord(_p.getString(_kPrices), (m) => priceBook.add(PriceItem.fromJson(m))));
+    _section('substitutions',
+        () => _eachRecord(_p.getString(_kSwaps), (m) => swaps.add(Swap.fromJson(m))));
+    // First run — give the baker something to work with rather than an empty
+    // library. Seeded only when the key is absent, so deleting every swap on
+    // purpose stays deleted.
+    if (!_p.containsKey(_kSwaps)) {
+      swaps.addAll(starterLibrary(() => 'sw${_swapSeq++}'));
+      _saveSwaps();
+    }
     _section('business settings', _loadBusiness);
     _section('clients',
         () => _eachRecord(_p.getString(_kClients), (m) => clients.add(Client.fromJson(m))));
@@ -519,6 +545,7 @@ class Store extends ChangeNotifier {
         'events': events.map((e) => e.toJson()).toList(),
         'menus': menus.map((e) => e.toJson()).toList(),
         'priceBook': priceBook.map((e) => e.toJson()).toList(),
+        'swaps': swaps.map((e) => e.toJson()).toList(),
         'clients': clients.map((e) => e.toJson()).toList(),
         'overhead': overhead.map((e) => e.toJson()).toList(),
         'business': {
@@ -576,6 +603,7 @@ class Store extends ChangeNotifier {
     mergeById('menus', menus, Menu.fromJson, (m) => m.id, 'menus');
     mergeById('priceBook', priceBook, PriceItem.fromJson, (p) => p.id,
         'price book');
+    mergeById('swaps', swaps, Swap.fromJson, (s) => s.id, 'substitutions');
     mergeById('clients', clients, Client.fromJson, (c) => c.id, 'clients');
     mergeById('overhead', overhead, OverheadItem.fromJson, (o) => o.id,
         'overhead costs');
@@ -794,6 +822,68 @@ class Store extends ChangeNotifier {
     list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
   }
+
+  // ------------------------------------------------- substitution library
+
+  /// Ids for the seeded swaps. A counter rather than a timestamp so the
+  /// starter library gets stable, readable ids (sw1, sw2…).
+  int _swapSeq = 1;
+
+  void _saveSwaps() =>
+      _p.setString(_kSwaps, jsonEncode(swaps.map((e) => e.toJson()).toList()));
+
+  Swap newSwap() => Swap(id: 'sw${DateTime.now().microsecondsSinceEpoch}');
+
+  void saveSwap(Swap s) {
+    final i = swaps.indexWhere((x) => x.id == s.id);
+    if (i >= 0) {
+      swaps[i] = s;
+    } else {
+      swaps.add(s);
+    }
+    _saveSwaps();
+    notifyListeners();
+  }
+
+  void deleteSwap(String id) {
+    swaps.removeWhere((s) => s.id == id);
+    _saveSwaps();
+    notifyListeners();
+  }
+
+  /// Every diet named anywhere in the library, the known ones first.
+  List<String> get swapDiets {
+    final seen = <String>{for (final s in swaps) ...s.diets};
+    final out = seen.toList();
+    out.sort((a, b) {
+      final ia = Swap.knownDiets.indexOf(a), ib = Swap.knownDiets.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia.compareTo(ib);
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.compareTo(b);
+    });
+    return out;
+  }
+
+  /// Put the shipped swaps back — for the baker who cleared the library and
+  /// wants the defaults again.
+  void restoreStarterSwaps() {
+    for (final s in starterLibrary(() => 'sw${_swapSeq++}')) {
+      final clash = swaps.any((e) =>
+          e.from.toLowerCase() == s.from.toLowerCase() &&
+          e.to.toLowerCase() == s.to.toLowerCase());
+      if (!clash) swaps.add(s);
+    }
+    _saveSwaps();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ variants
+
+  /// The saved variants of a recipe, newest first.
+  List<Recipe> variantsOf(String recipeId) =>
+      recipes.where((r) => r.variantOf == recipeId).toList()
+        ..sort((a, b) => b.createdDate.compareTo(a.createdDate));
 
   PriceItem newPriceItem() =>
       PriceItem(id: 'pi${DateTime.now().microsecondsSinceEpoch}');

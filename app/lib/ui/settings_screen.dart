@@ -14,6 +14,7 @@ import 'menus_screen.dart';
 import 'pricebook_screen.dart';
 import 'people_screen.dart';
 import 'products_screen.dart';
+import 'swaps_screen.dart';
 import 'widgets.dart';
 
 /// "More" tab — everything that isn't a primary destination: organizers
@@ -84,6 +85,10 @@ class MoreScreen extends StatelessWidget {
                 () => _aiKeySheet(context)),
             const SizedBox(height: 26),
             const SectionLabel('Kitchen tools'),
+            _tile(context, Icons.swap_horiz, 'Substitutions',
+                'Gluten-free, dairy-free & vegan swaps',
+                () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const SwapsScreen()))),
             _tile(context, Icons.straighten, 'Unit converter',
                 'Cups, grams, ounces, °F/°C, gas mark',
                 () => Navigator.of(context).push(MaterialPageRoute(

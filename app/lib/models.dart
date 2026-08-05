@@ -90,6 +90,14 @@ class Recipe {
   Map<String, num> nutrition; // per serving: calories/protein/carbs/fat (empty = not estimated)
   double costPerServing; // food cost to make one serving (0 = not set)
 
+  /// The recipe this one was derived from, if it's a variant ('' = it's an
+  /// original). A variant is a full recipe in its own right — it bakes, costs,
+  /// scales and sells like any other — it just remembers where it came from.
+  String variantOf;
+
+  /// What makes it different: "Gluten-free", "Vegan", "Half sugar".
+  String variantName;
+
   Recipe({
     required this.id,
     this.name = '',
@@ -114,6 +122,8 @@ class Recipe {
     List<String>? tags,
     Map<String, num>? nutrition,
     this.costPerServing = 0,
+    this.variantOf = '',
+    this.variantName = '',
   })  : groups = groups ?? [],
         method = method ?? [],
         tools = tools ?? [],
@@ -206,6 +216,8 @@ class Recipe {
         if (tags.isNotEmpty) 'tags': tags,
         if (nutrition.isNotEmpty) 'nutrition': nutrition,
         if (costPerServing > 0) 'costPerServing': costPerServing,
+        if (variantOf.isNotEmpty) 'variantOf': variantOf,
+        if (variantName.isNotEmpty) 'variantName': variantName,
       };
 
   factory Recipe.fromJson(Map j) => Recipe(
@@ -238,11 +250,91 @@ class Recipe {
                 ?.map((k, v) => MapEntry(k as String, v as num)) ??
             {},
         costPerServing: (j['costPerServing'] as num?)?.toDouble() ?? 0,
+        variantOf: j['variantOf'] as String? ?? '',
+        variantName: j['variantName'] as String? ?? '',
       );
 
   /// A deep copy — an edit screen mutates a draft without touching the saved
   /// recipe until the user saves.
   Recipe copy() => Recipe.fromJson(toJson());
+}
+
+/// One entry in the substitution library: swap [from] for [to], adjusting the
+/// amount by [ratio], to make something suit [diets].
+///
+/// The library only ever SUGGESTS. Baking is chemistry and a swap that works
+/// in a muffin can wreck a laminated dough, so nothing is applied until the
+/// baker has looked at it and saved the result as a variant.
+class Swap {
+  String id;
+  String from; // "all-purpose flour"
+  String to; // "1:1 gluten-free baking blend"
+
+  /// How much of [to] replaces one of [from] — 1 is like for like, 0.75 means
+  /// use three quarters as much.
+  double ratio;
+
+  /// What this swap achieves: Gluten-free, Dairy-free, Vegan, Egg-free…
+  List<String> diets;
+
+  /// The bit that saves the bake: "add ¼ tsp xanthan gum per cup".
+  String note;
+
+  /// Lines this swap must NOT fire on. "butter" matches "peanut butter", and a
+  /// suggestion engine that keeps proposing nonsense stops being read — so
+  /// each swap carries the compounds it should stay away from.
+  List<String> except;
+
+  /// Came with the app rather than from the user. Editable and deletable all
+  /// the same — a baker's own ratios beat ours.
+  bool builtIn;
+
+  Swap({
+    required this.id,
+    this.from = '',
+    this.to = '',
+    this.ratio = 1,
+    List<String>? diets,
+    this.note = '',
+    List<String>? except,
+    this.builtIn = false,
+  })  : diets = diets ?? [],
+        except = except ?? [];
+
+  /// The diets Cupcake knows how to reason about. A swap may carry any label
+  /// the user types; these are the ones offered first.
+  static const knownDiets = [
+    'Gluten-free',
+    'Dairy-free',
+    'Vegan',
+    'Egg-free',
+    'Nut-free',
+    'Lower sugar',
+  ];
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'from': from,
+        'to': to,
+        if (ratio != 1) 'ratio': ratio,
+        if (diets.isNotEmpty) 'diets': diets,
+        if (note.isNotEmpty) 'note': note,
+        if (except.isNotEmpty) 'except': except,
+        if (builtIn) 'builtIn': true,
+      };
+
+  factory Swap.fromJson(Map j) => Swap(
+        id: j['id'] as String,
+        from: j['from'] as String? ?? '',
+        to: j['to'] as String? ?? '',
+        ratio: (j['ratio'] as num?)?.toDouble() ?? 1,
+        diets: (j['diets'] as List?)?.cast<String>().toList() ?? [],
+        note: j['note'] as String? ?? '',
+        except: (j['except'] as List?)?.cast<String>().toList() ?? [],
+        builtIn: j['builtIn'] as bool? ?? false,
+      );
+
+  Swap copy() => Swap.fromJson(toJson());
 }
 
 /// One dish on a menu: a recipe plus its à-la-carte price (0 = unpriced, e.g.
