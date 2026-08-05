@@ -891,6 +891,26 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The values actually in use on a menu axis, so a filter only ever offers
+  /// something that will find a menu. Suggested-but-unused values would give
+  /// the baker a list of dead ends.
+  List<String> menuValues(String axis) {
+    final used = <String>{
+      for (final m in menus)
+        if (m.valueOn(axis).isNotEmpty) m.valueOn(axis)
+    };
+    final out = used.toList();
+    final order = Menu.suggestionsFor(axis);
+    out.sort((a, b) {
+      final ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia.compareTo(ib);
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a.compareTo(b);
+    });
+    return out;
+  }
+
   // ------------------------------------------------- equipment & bake days
 
   void _saveEquipment() => _p.setString(

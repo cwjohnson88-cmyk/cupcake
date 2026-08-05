@@ -558,6 +558,18 @@ class Menu {
   String id;
   String name;
   String season; // '' = year-round, else one of Menu.seasons
+
+  /// What kind of menu it is — a case of cakes, a bread list, afternoon tea.
+  String kind;
+
+  /// Where it comes from: French, Nordic, Thai. A bakery's repertoire is
+  /// usually organised this way as much as by product.
+  String region;
+
+  /// The one day of the year it exists for. Christmas and Easter are most of a
+  /// small bakery's year, and they want last year's list back.
+  String holiday;
+
   double pricePerHead; // prix-fixe price (0 = à-la-carte / restaurant menu)
   String notes;
   List<MenuCourse> courses;
@@ -566,12 +578,77 @@ class Menu {
     required this.id,
     this.name = '',
     this.season = '',
+    this.kind = '',
+    this.region = '',
+    this.holiday = '',
     this.pricePerHead = 0,
     this.notes = '',
     List<MenuCourse>? courses,
   }) : courses = courses ?? [];
 
   static const seasons = ['Spring', 'Summer', 'Fall', 'Winter'];
+
+  /// Starting points, not a closed set — a baker can type their own.
+  static const kinds = [
+    'Cakes', 'Cookies & bars', 'Breads', 'Pastries', 'Pies & tarts',
+    'Celebration', 'Afternoon tea', 'Wedding', 'Market stall', 'Wholesale',
+  ];
+  static const regions = [
+    'French', 'Italian', 'British', 'German', 'Nordic', 'American',
+    'Middle Eastern', 'Mexican', 'Japanese', 'Thai',
+  ];
+  static const holidays = [
+    'Christmas', 'Easter', "Valentine's Day", 'Halloween', 'Thanksgiving',
+    'Lunar New Year', 'Diwali', 'Eid', 'Hanukkah',
+  ];
+
+  /// The four ways a menu gets sliced, in the order they're offered.
+  static const axes = ['Type', 'Region', 'Holiday', 'Season'];
+
+  /// Suggested values for an axis.
+  static List<String> suggestionsFor(String axis) => switch (axis) {
+        'Type' => kinds,
+        'Region' => regions,
+        'Holiday' => holidays,
+        'Season' => seasons,
+        _ => const [],
+      };
+
+  /// This menu's value on an axis ('' when it hasn't been said).
+  String valueOn(String axis) => switch (axis) {
+        'Type' => kind,
+        'Region' => region,
+        'Holiday' => holiday,
+        'Season' => season,
+        _ => '',
+      };
+
+  void setOn(String axis, String value) {
+    switch (axis) {
+      case 'Type':
+        kind = value;
+      case 'Region':
+        region = value;
+      case 'Holiday':
+        holiday = value;
+      case 'Season':
+        season = value;
+    }
+  }
+
+  /// Everything this menu is labelled with, for the chips under its name.
+  List<String> get labels =>
+      [for (final a in axes) valueOn(a)].where((v) => v.isNotEmpty).toList();
+
+  /// Does it match every filter that's switched on? Filters are ANDed — asking
+  /// for French AND Christmas means the Bûche list, not both lists.
+  bool matches(Map<String, String> filters) {
+    for (final e in filters.entries) {
+      if (e.value.isEmpty) continue;
+      if (valueOn(e.key) != e.value) return false;
+    }
+    return true;
+  }
 
   /// Ready-made course structures for tasting / prix-fixe menus.
   static const tastingPresets = <String, List<String>>{
@@ -588,6 +665,9 @@ class Menu {
         'id': id,
         'name': name,
         if (season.isNotEmpty) 'season': season,
+        if (kind.isNotEmpty) 'kind': kind,
+        if (region.isNotEmpty) 'region': region,
+        if (holiday.isNotEmpty) 'holiday': holiday,
         'pricePerHead': pricePerHead,
         if (notes.isNotEmpty) 'notes': notes,
         'courses': courses.map((e) => e.toJson()).toList(),
@@ -596,6 +676,9 @@ class Menu {
         id: j['id'] as String,
         name: j['name'] as String? ?? '',
         season: j['season'] as String? ?? '',
+        kind: j['kind'] as String? ?? '',
+        region: j['region'] as String? ?? '',
+        holiday: j['holiday'] as String? ?? '',
         pricePerHead: (j['pricePerHead'] as num?)?.toDouble() ?? 0,
         notes: j['notes'] as String? ?? '',
         courses: ((j['courses'] as List?) ?? const [])

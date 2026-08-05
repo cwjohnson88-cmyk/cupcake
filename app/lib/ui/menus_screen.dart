@@ -21,7 +21,9 @@ class MenusScreen extends StatefulWidget {
 }
 
 class _MenusScreenState extends State<MenusScreen> {
-  String? _season; // filter
+  /// axis -> the value being filtered on ('' or absent = any). ANDed, so
+  /// French + Christmas finds the Bûche list rather than both lists.
+  final Map<String, String> _filters = {};
 
   @override
   Widget build(BuildContext context) {
@@ -49,16 +51,12 @@ class _MenusScreenState extends State<MenusScreen> {
         listenable: store,
         builder: (context, _) {
           if (store.menus.isEmpty) return _empty();
-          final shown = _season == null
-              ? store.menus
-              : store.menus.where((m) => m.season == _season).toList();
+          final shown = store.menus.where((m) => m.matches(_filters)).toList();
           return Column(children: [
-            _seasonBar(),
+            _filterBar(),
             Expanded(
               child: shown.isEmpty
-                  ? Center(
-                      child: Text('No $_season menus',
-                          style: TextStyle(color: Brand.muted)))
+                  ? _noMatches()
                   : ListView(
                       padding: const EdgeInsets.only(bottom: 96),
                       children: [for (final m in shown) _tile(context, m)],
@@ -70,32 +68,76 @@ class _MenusScreenState extends State<MenusScreen> {
     );
   }
 
-  Widget _seasonBar() => SizedBox(
-        height: 46,
-        child: ListView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          children: [
-            for (final s in ['All', ...Menu.seasons])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  label: Text(s),
-                  selected: (s == 'All') ? _season == null : _season == s,
-                  showCheckmark: false,
-                  backgroundColor: Brand.wash,
-                  selectedColor: Brand.leaf,
-                  side: BorderSide(color: Brand.rule),
-                  labelStyle: TextStyle(
-                      color: ((s == 'All') ? _season == null : _season == s)
-                          ? Colors.white
-                          : Brand.ink,
-                      fontSize: 13),
-                  onSelected: (_) =>
-                      setState(() => _season = s == 'All' ? null : s),
-                ),
+  /// One chip per axis. Tapping opens the values actually in use — a filter
+  /// that can only ever find nothing is worse than no filter.
+  Widget _filterBar() {
+    final axes = [for (final a in Menu.axes) if (store.menuValues(a).isNotEmpty) a];
+    if (axes.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        children: [
+          // Clear leads rather than trails: with four axes the row scrolls,
+          // and a Clear at the end is a Clear you can't reach.
+          if (_filters.values.any((v) => v.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: IconButton(
+                tooltip: 'Clear filters',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.filter_alt_off_outlined, color: Brand.muted),
+                onPressed: () => setState(_filters.clear),
               ),
-          ],
+            ),
+          for (final axis in axes)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _axisChip(axis),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _axisChip(String axis) {
+    final selected = _filters[axis] ?? '';
+    final on = selected.isNotEmpty;
+    return PopupMenuButton<String>(
+      onSelected: (v) => setState(() {
+        if (v.isEmpty) {
+          _filters.remove(axis);
+        } else {
+          _filters[axis] = v;
+        }
+      }),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: '', child: Text('Any $axis'.toLowerCase())),
+        for (final v in store.menuValues(axis))
+          PopupMenuItem(value: v, child: Text(v)),
+      ],
+      child: Chip(
+        label: Text(on ? selected : axis),
+        avatar: Icon(on ? Icons.check : Icons.arrow_drop_down,
+            size: 18, color: on ? Colors.white : Brand.ink),
+        backgroundColor: on ? Brand.leaf : Brand.wash,
+        side: BorderSide(color: Brand.rule),
+        labelStyle:
+            TextStyle(color: on ? Colors.white : Brand.ink, fontSize: 13),
+      ),
+    );
+  }
+
+  Widget _noMatches() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Text(
+            'No menus match '
+            '${_filters.values.where((v) => v.isNotEmpty).join(' + ')}',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Brand.muted),
+          ),
         ),
       );
 
@@ -108,9 +150,9 @@ class _MenusScreenState extends State<MenusScreen> {
             style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
         subtitle: Text(
             [
-              if (m.season.isNotEmpty) m.season,
-              '${m.courses.length} courses',
-              '${m.dishCount} dishes',
+              ...m.labels,
+              '${m.courses.length} ${m.courses.length == 1 ? "course" : "courses"}',
+              '${m.dishCount} ${m.dishCount == 1 ? "dish" : "dishes"}',
               if (m.pricePerHead > 0) '${_money(m.pricePerHead)}/head',
             ].join(' · '),
             style: TextStyle(color: Brand.muted, fontSize: 12.5)),
@@ -238,17 +280,21 @@ class MenuDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
             color: Brand.wash, borderRadius: BorderRadius.circular(14)),
-        child: Row(children: [
-          if (m.season.isNotEmpty) ...[
-            Chip(
-              label: Text(m.season),
-              backgroundColor: Brand.leafFill.withValues(alpha: 0.12),
-              labelStyle: TextStyle(color: Brand.leaf, fontSize: 12.5),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            const SizedBox(width: 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (m.labels.isNotEmpty) ...[
+            Wrap(spacing: 6, runSpacing: 4, children: [
+              for (final l in m.labels)
+                Chip(
+                  label: Text(l),
+                  backgroundColor: Brand.leafFill.withValues(alpha: 0.12),
+                  labelStyle: TextStyle(color: Brand.leaf, fontSize: 12.5),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ),
+            ]),
+            const SizedBox(height: 8),
           ],
+          Row(children: [
           Text('${m.courses.length} courses · ${m.dishCount} dishes',
               style: TextStyle(color: Brand.inkQuiet)),
           const Spacer(),
@@ -259,6 +305,7 @@ class MenuDetailScreen extends StatelessWidget {
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     color: Brand.ink)),
+          ]),
         ]),
       );
 
@@ -550,7 +597,9 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
           : widget.menu.pricePerHead.toString());
   late final TextEditingController _notes =
       TextEditingController(text: widget.menu.notes);
-  late String _season = widget.menu.season;
+  late final Map<String, String> _labels = {
+    for (final a in Menu.axes) a: widget.menu.valueOn(a)
+  };
   String? _preset; // tasting-menu template chosen for a new menu
 
   @override
@@ -574,13 +623,59 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
         widget.menu.courses.add(MenuCourse(label: label));
       }
     }
+    widget.menu.name = n;
+    for (final a in Menu.axes) {
+      widget.menu.setOn(a, _labels[a] ?? '');
+    }
     widget.menu
-      ..name = n
-      ..season = _season
       ..pricePerHead = double.tryParse(_price.text.trim()) ?? 0
       ..notes = _notes.text.trim();
     store.saveMenu(widget.menu);
     Navigator.pop(context, true);
+  }
+
+  /// The suggestions for this axis, plus anything already in use elsewhere,
+  /// plus whatever this menu says — so a baker's own word survives a re-edit.
+  Widget _axisChips(String axis) {
+    final selected = _labels[axis] ?? '';
+    final values = <String>{
+      ...Menu.suggestionsFor(axis),
+      ...store.menuValues(axis),
+      if (selected.isNotEmpty) selected,
+    }.toList();
+    return Wrap(spacing: 8, runSpacing: 4, children: [
+      for (final v in values)
+        ChoiceChip(
+          label: Text(v),
+          selected: selected == v,
+          showCheckmark: false,
+          backgroundColor: Brand.wash,
+          selectedColor: Brand.leaf,
+          side: BorderSide(color: Brand.rule),
+          labelStyle: TextStyle(
+              color: selected == v ? Colors.white : Brand.ink, fontSize: 13),
+          onSelected: (on) =>
+              setState(() => _labels[axis] = on ? v : ''),
+        ),
+      ActionChip(
+        key: ValueKey('own-$axis'),
+        avatar: Icon(Icons.add, size: 15, color: Brand.leaf),
+        label: const Text('Own'),
+        backgroundColor: Brand.paper,
+        side: BorderSide(color: Brand.rule),
+        labelStyle: TextStyle(color: Brand.ink, fontSize: 13),
+        onPressed: () => _askOwn(axis),
+      ),
+    ]);
+  }
+
+  Future<void> _askOwn(String axis) async {
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => _OwnValueDialog(axis),
+    );
+    if (v == null || v.isEmpty) return;
+    setState(() => _labels[axis] = v);
   }
 
   Widget _presetChip(String label, String? value) => ChoiceChip(
@@ -628,29 +723,16 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
                           style: TextStyle(color: Brand.muted, fontSize: 12)),
                     ),
                 ],
-                const SizedBox(height: 12),
-                const SectionLabel('Season'),
-                const SizedBox(height: 6),
-                Wrap(spacing: 8, children: [
-                  for (final s in ['Year-round', ...Menu.seasons])
-                    ChoiceChip(
-                      label: Text(s),
-                      selected:
-                          (s == 'Year-round') ? _season == '' : _season == s,
-                      showCheckmark: false,
-                      backgroundColor: Brand.wash,
-                      selectedColor: Brand.leaf,
-                      labelStyle: TextStyle(
-                          color: ((s == 'Year-round')
-                                  ? _season == ''
-                                  : _season == s)
-                              ? Colors.white
-                              : Brand.ink,
-                          fontSize: 13),
-                      onSelected: (_) =>
-                          setState(() => _season = s == 'Year-round' ? '' : s),
-                    ),
-                ]),
+                const SizedBox(height: 14),
+                // Four ways to file a menu. A bakery's year is Christmas and
+                // Easter as much as it is spring and summer, and its
+                // repertoire is as often French or Nordic as it is "cakes".
+                for (final axis in Menu.axes) ...[
+                  SectionLabel(axis),
+                  const SizedBox(height: 6),
+                  _axisChips(axis),
+                  const SizedBox(height: 12),
+                ],
                 const SizedBox(height: 12),
                 _field(_price, 'Price per head (\$, optional)', number: true),
                 const SizedBox(height: 10),
@@ -694,5 +776,48 @@ class _MenuEditSheetState extends State<_MenuEditSheet> {
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none),
         ),
+      );
+}
+
+/// A word the baker uses that the suggestions don't — "Songkran", "Bake sale".
+class _OwnValueDialog extends StatefulWidget {
+  final String axis;
+  const _OwnValueDialog(this.axis);
+  @override
+  State<_OwnValueDialog> createState() => _OwnValueDialogState();
+}
+
+class _OwnValueDialogState extends State<_OwnValueDialog> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: Brand.paper,
+        title: Text('Your own ${widget.axis.toLowerCase()}',
+            style: const TextStyle(
+                fontFamily: Brand.displayFace, fontSize: 18)),
+        content: TextField(
+          controller: _c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: widget.axis),
+          onSubmitted: (v) => Navigator.pop(context, v.trim()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Cancel', style: TextStyle(color: Brand.muted))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Brand.leafFill),
+            onPressed: () => Navigator.pop(context, _c.text.trim()),
+            child: const Text('Use it'),
+          ),
+        ],
       );
 }
