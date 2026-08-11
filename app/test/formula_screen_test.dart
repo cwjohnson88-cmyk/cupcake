@@ -66,8 +66,8 @@ void main() {
     expect(find.text('2 loaves (28 servings)'), findsOneWidget);
 
     // The formula's headline figures.
-    expect(find.text('1970 g'), findsOneWidget); // total dough weight
-    expect(find.text('1000 g'), findsOneWidget); // flour, the 100%
+    expect(find.text('1,970 g'), findsOneWidget); // total dough weight
+    expect(find.text('1,000 g'), findsOneWidget); // flour, the 100%
     expect(find.text('95%'), findsOneWidget); // hydration: (750+200)/1000
 
     // And the percentage table.
@@ -88,8 +88,8 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('2 batches · 4 loaves'), findsOneWidget);
-    expect(find.textContaining('1600 g'), findsWidgets); // bread flour doubled
-    expect(find.text('3940 g'), findsOneWidget); // total weight doubled
+    expect(find.textContaining('1,600 g'), findsWidgets); // bread flour doubled
+    expect(find.text('3,940 g'), findsOneWidget); // total weight doubled
     expect(find.text('75%'), findsOneWidget); // percentages don't move
   });
 

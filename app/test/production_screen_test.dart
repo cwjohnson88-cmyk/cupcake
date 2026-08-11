@@ -105,7 +105,9 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.textContaining('Add what you need to bake'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget); // no start time invented
+    // No start time invented, and no bare dash left standing in for one.
+    expect(find.text('Nothing to schedule yet'), findsOneWidget);
+    expect(find.text('—'), findsNothing);
   });
 
   testWidgets('an impossible day is flagged, not just scheduled', (t) async {

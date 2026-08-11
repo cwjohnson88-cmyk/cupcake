@@ -249,7 +249,9 @@ void main() {
 
   group('formatting', () {
     test('weights read the way a baker writes them', () {
-      expect(fmtGrams(1000), '1000');
+      expect(fmtGrams(1000), '1,000');
+      expect(fmtGrams(20000), '20,000'); // scaled up, still readable
+      expect(fmtGrams(999), '999');
       expect(fmtGrams(2.5), '2.5');
       expect(fmtGrams(20), '20');
       expect(fmtGrams(99.94), '99.9');

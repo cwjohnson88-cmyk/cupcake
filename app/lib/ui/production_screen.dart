@@ -204,20 +204,32 @@ class ProductionDetailScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                  day.totalMinutes > 0 ? startParts(p, day).time : '—',
-                  style: TextStyle(
-                      fontFamily: Brand.displayFace,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w600,
-                      color: Brand.ink)),
-              Text(
-                  day.totalMinutes > 0 && startParts(p, day).note.isNotEmpty
-                      ? 'start baking — ${startParts(p, day).note}'
-                      : 'start baking',
-                  style: TextStyle(color: Brand.muted, fontSize: 12)),
-            ]),
+            // An empty day has no start time, and a lone em-dash set at 34pt
+            // reads as a stray rule rather than as "nothing yet".
+            child: day.totalMinutes > 0
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(startParts(p, day).time,
+                          style: TextStyle(
+                              fontFamily: Brand.displayFace,
+                              fontSize: 34,
+                              fontWeight: FontWeight.w600,
+                              color: Brand.ink)),
+                      Text(
+                          startParts(p, day).note.isNotEmpty
+                              ? 'start baking — ${startParts(p, day).note}'
+                              : 'start baking',
+                          style: TextStyle(color: Brand.muted, fontSize: 12)),
+                    ])
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text('Nothing to schedule yet',
+                        style: TextStyle(
+                            fontFamily: Brand.displayFace,
+                            fontSize: 18,
+                            color: Brand.muted)),
+                  ),
           ),
           if (cost != null)
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

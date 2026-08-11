@@ -482,7 +482,9 @@ class _CreateRecipeScreenState extends State<CreateRecipeScreen> {
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SectionLabel('What one batch makes'),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 78, child: _num(_yieldCount, 'Makes')),
+          // The section heading already says "what one batch makes", so the
+          // box shows an example instead of a label that doesn't fit.
+          SizedBox(width: 78, child: _num(_yieldCount, '24')),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(

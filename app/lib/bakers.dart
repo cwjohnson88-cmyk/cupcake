@@ -11,11 +11,28 @@ import 'models.dart';
 
 /// A weight the way a baker writes it: whole grams once you're past 100 (nobody
 /// weighs 4523.7g of flour), one decimal below that for the yeast and salt.
+///
+/// Thousands are grouped, because scaling a formula up is exactly when the
+/// numbers get long — "20,000 g" is read at a glance and "20000 g" is counted.
+/// Grams throughout rather than switching to kilos, so the figures stay
+/// comparable with the scale a baker is actually standing at.
 String fmtGrams(double g) {
   if (!g.isFinite) return '—';
-  if (g.abs() >= 100) return g.round().toString();
+  if (g.abs() >= 100) return _group(g.round().toString());
   final s = g.toStringAsFixed(1);
   return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
+
+/// Thousands separators, right to left.
+String _group(String whole) {
+  final neg = whole.startsWith('-');
+  final digits = neg ? whole.substring(1) : whole;
+  final b = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) b.write(',');
+    b.write(digits[i]);
+  }
+  return '${neg ? '-' : ''}$b';
 }
 
 /// A baker's percentage as written on a formula sheet — one decimal, and no
