@@ -1,14 +1,14 @@
-token,role,light,dark,replaces_light,replaces_dark
-paper,App background,#F1F2F0,#15181A,#FDF6F0,#1E1512
-wash,Panels and cards,#E5E8E7,#202527,#F7EBE4,#2A1E1A
-ink,Body text,#191D1F,#E9EDEC,#241B18,#F2E7E0
-inkSoft,Secondary prose,#3B4245,#CBD2D1,#473834,#DCCCC5
-muted,Captions and labels,#5F686B,#9BA4A6,#6E5A55,#B5A29C
-faint,Disabled and placeholder only,#98A1A3,#667073,#A89189,#7A6660
-rule,Dividers and hairlines,#D8DDDC,#2C3235,#EFE0D6,#3A2A24
-leafFill,Fill: buttons nav icon ground,#253338,#253338,#4A2C22,#4A2C22
-leaf,Accent for text and icons,#253338,#E3C377,#4A2C22,#E8A0B4
-wordGold,The wordmark,#2E3E44,#E8CC86,#9C3D5A,#E8A0B4
-brass,Surfaces and large text only,#D9B45C,#D9B45C,#C25E7A,#C25E7A
-brassText,Accent as small text,#7A5A15,#E8CC86,#8E3550,#E8A0B4
-chili,Destructive and allergen warnings,#A33A26,#E08A6E,#A83A2B,#E0876B
+token,role,light,dark,replaces_light,replaces_dark,contrast_light,contrast_dark
+paper,App background,#F6F2EA,#15181A,#FDF6F0,#1E1512,-,-
+wash,Panels and cards,#EDE7DA,#202527,#F7EBE4,#2A1E1A,-,-
+ink,Body text,#1E1B16,#E9EDEC,#241B18,#F2E7E0,15.37,15.11
+inkSoft,Secondary prose,#403A31,#CBD2D1,#473834,#DCCCC5,10.07,11.62
+muted,Captions and labels,#655C4E,#9BA4A6,#6E5A55,#B5A29C,5.89,7.01
+faint,Disabled and placeholder only,#9E9584,#667073,#A89189,#7A6660,2.65,3.51
+rule,Dividers and hairlines,#E0D8C8,#2C3235,#EFE0D6,#3A2A24,-,-
+leafFill,Structure: buttons nav icon ground,#253338,#253338,#4A2C22,#4A2C22,-,-
+leaf,Accent for text and icons,#7A5A15,#E3C377,#4A2C22,#E8A0B4,5.70,10.48
+wordGold,The wordmark,#2E3E44,#E8CC86,#9C3D5A,#E8A0B4,9.96,11.39
+brass,SURFACES AND FILLS ONLY,#D9B45C,#D9B45C,#C25E7A,#C25E7A,1.77,9.03
+brassText,Accent as small text,#7A5A15,#E8CC86,#8E3550,#E8A0B4,5.70,11.39
+chili,Destructive and allergen warnings,#A33A26,#E08A6E,#A83A2B,#E0876B,5.89,6.82

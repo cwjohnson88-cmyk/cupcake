@@ -21,8 +21,8 @@ import 'store.dart';
 const PdfColor _leaf = PdfColor.fromInt(0xFF253338);
 const PdfColor _gold = PdfColor.fromInt(0xFF2E3E44); // the wordmark, slate
 const PdfColor _brass = PdfColor.fromInt(0xFF7A5A15); // rules, deep butter
-const PdfColor _ink = PdfColor.fromInt(0xFF1F1D19);
-const PdfColor _muted = PdfColor.fromInt(0xFF6B6255);
+const PdfColor _ink = PdfColor.fromInt(0xFF1E1B16);
+const PdfColor _muted = PdfColor.fromInt(0xFF655C4E);
 
 /// Reveal a saved file in the OS file manager (desktop only, best-effort).
 Future<void> revealInFolder(String path) async {

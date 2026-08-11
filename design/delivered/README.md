@@ -5,8 +5,12 @@ two hairline rules. Palette: **Slate & butter** — `#253338` ground, `#E8CC86`
 mark, replacing the provisional cocoa/raspberry values.
 
 **Read `NOTES.md` first.** It carries the DELIVERABLES §5 decision (code, not
-artwork), the answers to BRIEF §7, the exact construction numbers, and three
-gaps in this package that you should know about before you open the folders.
+artwork), the answers to BRIEF §7, the exact construction numbers, three
+declared gaps, and the corrections made after the code team's receipt — most
+importantly that **`brass` #D9B45C is 1.77:1 on light paper and is a surface
+value only**, never text.
+
+Tagline is **"baked to perfection"**. Light theme is the warmed version.
 
 ```
 source/    layered SVG working files, live text, layers named in English
@@ -15,7 +19,7 @@ wordmark/
   png/     6 lockups × 4 colourways × 3 scales, transparent, 1000px base at 1x
 icon/
   master/  icon-master.svg · icon-master-1024-no-alpha.png
-  android/ foreground/ background/ legacy/
+  android/ foreground/ background/ legacy/ monochrome/
   ios/     1024 + 20 hand-tuned sizes, all true 24-bit PNG, no alpha channel
   macos/   16 32 64 128 256 512 1024
   windows/ app_icon.ico (16 24 32 48 64 128 256) + individual PNGs

@@ -23,26 +23,26 @@ class Brand {
   static Color get wash =>
       dark ? const Color(0xFF202527) : const Color(0xFFEDE7DA);
 
-  /// Body text. Measured 15.07:1 on paper (light), 15.11:1 (dark).
+  /// Body text. Measured 15.37:1 on paper (light), 15.11:1 (dark).
   static Color get ink =>
-      dark ? const Color(0xFFE9EDEC) : const Color(0xFF1F1D19);
+      dark ? const Color(0xFFE9EDEC) : const Color(0xFF1E1B16);
 
   /// Recessed secondary prose. One step, per the ruling — both legacy tokens
   /// resolve to it so nothing has to be renamed at 27 call sites.
   static Color get inkSoft =>
-      dark ? const Color(0xFFCBD2D1) : const Color(0xFF433D33);
+      dark ? const Color(0xFFCBD2D1) : const Color(0xFF403A31);
   static Color get inkQuiet => inkSoft;
 
   /// Placeholder labels on empty states, and disabled controls. NOT a text
   /// colour — it deliberately does not clear AA, which is correct for
   /// disabled and the reason nothing readable may use it.
   static Color get faint =>
-      dark ? const Color(0xFF667073) : const Color(0xFFA79D8D);
+      dark ? const Color(0xFF667073) : const Color(0xFF9E9584);
 
-  /// Secondary text, values, captions. Measured 5.37:1 on paper (light),
+  /// Secondary text, values, captions. Measured 5.89:1 on paper (light),
   /// 7.01:1 (dark).
   static Color get muted =>
-      dark ? const Color(0xFF9BA4A6) : const Color(0xFF6B6255);
+      dark ? const Color(0xFF9BA4A6) : const Color(0xFF655C4E);
 
   /// Every divider and rule in the UI.
   static Color get rule =>
@@ -150,7 +150,7 @@ class Brand {
 
   static ThemeData themeFor(bool d) {
     final bg = d ? const Color(0xFF15181A) : const Color(0xFFF6F2EA);
-    final fg = d ? const Color(0xFFE9EDEC) : const Color(0xFF1F1D19);
+    final fg = d ? const Color(0xFFE9EDEC) : const Color(0xFF1E1B16);
     final base = ThemeData(
       useMaterial3: true,
       brightness: d ? Brightness.dark : Brightness.light,

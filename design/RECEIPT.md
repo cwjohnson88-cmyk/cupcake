@@ -1,6 +1,8 @@
 # Brand delivery — checked in, and what's implemented
 
-Received: `Icon direction and SVG format.zip` → `design/delivered/`.
+Received: `Icon direction and SVG format.zip`, then
+`Icon direction and SVG format2.zip` → `design/delivered/` (v2 is what's
+there now; v1 is in the git history).
 Implemented: commit below. My own verification renders are in
 `delivered/_verification/`.
 
@@ -83,22 +85,52 @@ change if design would rather it were the paper.
 
 ---
 
+## Round two — design's reply, checked
+
+Every icon file came back **byte-identical**, so nothing needed reinstalling.
+The change set was exactly the tagline-bearing exports, the docs, and one new
+folder. That's a disciplined redelivery, not a re-send.
+
+| They said | Checked |
+|---|---|
+| Tagline replaced, not supplemented | **True** — all 13 tagline-bearing SVGs read "baked to perfection"; the only surviving "bake to perfection" is a quotation in NOTES.md explaining the change |
+| `brass` restated as surface-only, 1.77:1 | **True**, and it matches my measurement to 2dp. They endorse the `Brand.gold` → `brassText` fix |
+| Every figure recomputed | **True** — all 15 checkable figures now agree with mine exactly. Their first round was off by 0.2–1.8 in seven places; this round is off by nothing |
+| Tagline-floor contradiction resolved | **True** — 28 was the *type size*, not cap height. Hard floor is ~19px of cap height, which is what the code already did |
+| Monochrome layer for Android 13+ | **Added and verified** — white on transparent at all five densities, artwork inside the 33-unit guaranteed circle |
+| Splash decision endorsed | Noted; `#253338` stays |
+
+**They also tuned four of my warm neutrals** — same warm cast, more contrast.
+Adopted, because they're strictly better and it keeps the app and the sheet in
+sync:
+
+| Token | Mine | Theirs | Contrast |
+|---|---|---|---|
+| `ink` | `#1F1D19` | `#1E1B16` | 15.07 → **15.37** |
+| `inkSoft` | `#433D33` | `#403A31` | 9.63 → **10.07** |
+| `muted` | `#6B6255` | `#655C4E` | 5.37 → **5.89** |
+| `faint` | `#A79D8D` | `#9E9584` | surface value |
+
+One thing they raised that we should keep in view: **the slate ground measures
+1.22:1 against a dark (#232323) wallpaper**, so at 16px and 32px the tile has
+almost no visible edge and only the butter C reads. It passed on the real device
+at launcher size, so the artwork is unchanged — but if small dark-wallpaper
+contexts ever matter, the fix is to lighten the ground one step, not redraw.
+
 ## What still needs an answer
 
-1. ~~**The tagline.**~~ **SETTLED by the owner: "baked to perfection"** — the
-   past participle, deliberately parallel with Soufflé's "composed to
-   perfection". Design had written "bake to perfection"; the owner's form is
-   what ships. Tell design so their exports match.
-2. **`brass` described as a large-text colour.** Explained in plain terms with
-   a picture in `design/butter-explained.png`. Nothing is broken — the app uses
-   the deep butter for anything readable and the light butter only as a fill.
-   The only thing outstanding is telling design their sheet overstates it.
-3. **Their own two documents disagree on the tagline floor.** `NOTES.md` says
-   the hard floor is 11px of tagline type ≈ 19px of cap height; the clear-space
-   proof says 28px of cap height. We implement the 11px rule, which is what the
-   code already did.
-4. **Nice-to-haves not supplied:** splash treatment, a monochrome mark for
-   Android themed icons, photography direction.
+1. ~~**The tagline.**~~ **SETTLED and now matched by design's exports:**
+   "baked to perfection", the past participle, parallel with Soufflé's
+   "composed to perfection".
+2. ~~`brass` described as a large-text colour~~ — **corrected by design in
+   round two.** `design/butter-explained.png` remains the plain-language
+   version of why.
+3. ~~Two documents disagreeing on the tagline floor~~ — **resolved in round
+   two.** 28 was the type size, not the cap height; the proof sheet is
+   corrected. The ratio table is the authority.
+4. ~~Monochrome mark~~ — **delivered in round two and shipped.**
+5. **Photography direction** is still not supplied, and design says it is a
+   separate piece of work. The only outstanding item.
 
 ## Owner's changes after first look
 
