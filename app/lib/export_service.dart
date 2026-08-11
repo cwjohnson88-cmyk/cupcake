@@ -21,8 +21,8 @@ import 'store.dart';
 const PdfColor _leaf = PdfColor.fromInt(0xFF253338);
 const PdfColor _gold = PdfColor.fromInt(0xFF2E3E44); // the wordmark, slate
 const PdfColor _brass = PdfColor.fromInt(0xFF7A5A15); // rules, deep butter
-const PdfColor _ink = PdfColor.fromInt(0xFF191D1F);
-const PdfColor _muted = PdfColor.fromInt(0xFF5F686B);
+const PdfColor _ink = PdfColor.fromInt(0xFF1F1D19);
+const PdfColor _muted = PdfColor.fromInt(0xFF6B6255);
 
 /// Reveal a saved file in the OS file manager (desktop only, best-effort).
 Future<void> revealInFolder(String path) async {
@@ -139,7 +139,7 @@ Future<String?> exportPdf() async {
                   color: _gold,
                   fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 8),
-          pw.Text('bake to perfection',
+          pw.Text('baked to perfection',
               style: pw.TextStyle(fontSize: 15, color: _leaf)),
           pw.SizedBox(height: 24),
           pw.Text('${recipes.length} recipes',
@@ -393,7 +393,7 @@ pw.Widget _wordmarkPdf(_Brand b,
         color: color),
     if (tagline) ...[
       pw.SizedBox(height: size * 0.125),
-      pw.Text('bake to perfection',
+      pw.Text('baked to perfection',
           style: pw.TextStyle(
               font: b.text, // roman, not italic — design's ruling
               fontSize: size * 0.40,

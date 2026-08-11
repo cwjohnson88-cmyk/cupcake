@@ -4,10 +4,10 @@ Received: `Icon direction and SVG format.zip` → `design/delivered/`.
 Implemented: commit below. My own verification renders are in
 `delivered/_verification/`.
 
-**Verdict: accepted and shipped.** It is the most complete handoff we've had —
-the numbers are in it, the gaps are declared rather than hidden, and every
-technical claim I could test was true. Four things still need an answer; none
-of them blocked the build.
+**Verdict: accepted and shipped**, with the light theme warmed and the tagline
+set by the owner (see *Owner's changes* below). It is the most complete handoff
+we've had — the numbers are in it, the gaps are declared rather than hidden, and
+every technical claim I could test was true.
 
 ---
 
@@ -85,11 +85,14 @@ change if design would rather it were the paper.
 
 ## What still needs an answer
 
-1. **The tagline.** `NOTES.md` says *"**bake to perfection**, your choice"* —
-   but nobody chose it here. It's implemented, and it's a good line, but it was
-   design's inference, not a decision. **The owner's call, still open.**
-2. **`brass` described as a large-text colour.** Ask them to restate it as
-   surface-only, or supply a darker butter for large text.
+1. ~~**The tagline.**~~ **SETTLED by the owner: "baked to perfection"** — the
+   past participle, deliberately parallel with Soufflé's "composed to
+   perfection". Design had written "bake to perfection"; the owner's form is
+   what ships. Tell design so their exports match.
+2. **`brass` described as a large-text colour.** Explained in plain terms with
+   a picture in `design/butter-explained.png`. Nothing is broken — the app uses
+   the deep butter for anything readable and the light butter only as a fill.
+   The only thing outstanding is telling design their sheet overstates it.
 3. **Their own two documents disagree on the tagline floor.** `NOTES.md` says
    the hard floor is 11px of tagline type ≈ 19px of cap height; the clear-space
    proof says 28px of cap height. We implement the 11px rule, which is what the
@@ -97,12 +100,23 @@ change if design would rather it were the paper.
 4. **Nice-to-haves not supplied:** splash treatment, a monochrome mark for
    Android themed icons, photography direction.
 
+## Owner's changes after first look
+
+- **Tagline → "baked to perfection"** (see above).
+- **The light theme was warmed.** Design's light theme was monochrome slate:
+  the metal only ever appeared on surfaces and in dark mode. On instruction,
+  the surfaces are warm now (paper `#F6F2EA`, wash `#EDE7DA`, rule `#E0D8C8`,
+  and warm-cast neutrals) and **`leaf` — the accent for text and icons — is the
+  deep butter `#7A5A15` (5.70:1)** instead of slate. Slate is kept for
+  structure: buttons, nav and the icon ground, so the app still matches its
+  own icon. Every token still clears its bar; nothing dropped below AA.
+
 ## What changed in the app
 
 - All 13 palette tokens swapped, light and dark — values only, no layout moved
 - `Brand.gold` repointed off the surface value; two surface uses made explicit
 - Wordmark: gap 0.30 → 0.26 of type size; tagline roman, not italic; tagline
-  tracking 0.20em → 0.26em; text → "bake to perfection"
+  tracking 0.20em → 0.26em; text → "baked to perfection" (owner's form)
 - The PDF documents' palette and wordmark took the same three changes
 - Icons installed on all four platforms (Android adaptive + legacy, iOS 21
   slots, macOS 7, Windows `.ico`)

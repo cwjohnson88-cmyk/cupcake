@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Cupcake brand system — the **Slate & butter** palette, per the delivered
-/// design package (`design/_incoming/cupcake-brand`). The values-only swap the
-/// structure was built for: no layout code moved.
+/// design package (`design/delivered`), with the light theme warmed on the
+/// owner's instruction: warm surfaces, and the butter promoted to the light
+/// accent so the metal appears in light mode instead of only in dark.
+/// Slate is kept for structure — buttons, nav and the icon ground.
 /// Type pairing is unchanged — Marcellus display, Spectral text, both SIL OFL.
 ///
 /// [dark] is set from the user's theme choice before the tree builds; the
@@ -15,36 +17,36 @@ class Brand {
   /// App background. Warm cream paper in light, near-black green in dark —
   /// never pure white or pure black.
   static Color get paper =>
-      dark ? const Color(0xFF15181A) : const Color(0xFFF1F2F0);
+      dark ? const Color(0xFF15181A) : const Color(0xFFF6F2EA);
 
   /// Panel and nav-bar fills.
   static Color get wash =>
-      dark ? const Color(0xFF202527) : const Color(0xFFE5E8E7);
+      dark ? const Color(0xFF202527) : const Color(0xFFEDE7DA);
 
-  /// Body text. Measured 15.12:1 on paper (light), 15.11:1 (dark).
+  /// Body text. Measured 15.07:1 on paper (light), 15.11:1 (dark).
   static Color get ink =>
-      dark ? const Color(0xFFE9EDEC) : const Color(0xFF191D1F);
+      dark ? const Color(0xFFE9EDEC) : const Color(0xFF1F1D19);
 
   /// Recessed secondary prose. One step, per the ruling — both legacy tokens
   /// resolve to it so nothing has to be renamed at 27 call sites.
   static Color get inkSoft =>
-      dark ? const Color(0xFFCBD2D1) : const Color(0xFF3B4245);
+      dark ? const Color(0xFFCBD2D1) : const Color(0xFF433D33);
   static Color get inkQuiet => inkSoft;
 
   /// Placeholder labels on empty states, and disabled controls. NOT a text
   /// colour — it deliberately does not clear AA, which is correct for
   /// disabled and the reason nothing readable may use it.
   static Color get faint =>
-      dark ? const Color(0xFF667073) : const Color(0xFF98A1A3);
+      dark ? const Color(0xFF667073) : const Color(0xFFA79D8D);
 
-  /// Secondary text, values, captions. Measured 5.08:1 on paper (light),
+  /// Secondary text, values, captions. Measured 5.37:1 on paper (light),
   /// 7.01:1 (dark).
   static Color get muted =>
-      dark ? const Color(0xFF9BA4A6) : const Color(0xFF5F686B);
+      dark ? const Color(0xFF9BA4A6) : const Color(0xFF6B6255);
 
   /// Every divider and rule in the UI.
   static Color get rule =>
-      dark ? const Color(0xFF2C3235) : const Color(0xFFD8DDDC);
+      dark ? const Color(0xFF2C3235) : const Color(0xFFE0D8C8);
 
   /// The deep green ground: icon background, sidebar, primary buttons.
   ///
@@ -56,12 +58,17 @@ class Brand {
   /// Darkest ground — dark-theme paper and the splash.
   static const Color inkGreen = Color(0xFF15181A);
 
-  /// The accent for TEXT and ICONS. Slate on light paper; the dark palette's
-  /// accent is the butter, since slate is invisible on the dark paper.
+  /// The accent for TEXT and ICONS — the deep butter on light paper, the
+  /// lighter butter on dark.
+  ///
+  /// Design's light accent was slate, which left the light theme entirely
+  /// monochrome: the metal only ever appeared on surfaces and in dark mode.
+  /// This is the deep butter instead (5.70:1), so section labels, bullets and
+  /// icons carry the warmth while [leafFill] keeps the structure slate.
   static Color get leaf =>
-      dark ? const Color(0xFFE3C377) : const Color(0xFF253338);
+      dark ? const Color(0xFFE3C377) : const Color(0xFF7A5A15);
 
-  /// The wordmark and the mark. Measured 9.90:1 on paper (light), 11.39:1
+  /// The wordmark and the mark. Measured 9.96:1 on paper (light), 11.39:1
   /// (dark) — it clears AA at any size.
   static Color get wordGold =>
       dark ? const Color(0xFFE8CC86) : const Color(0xFF2E3E44);
@@ -73,7 +80,7 @@ class Brand {
   /// [brassText] is the value for anything you have to read.
   static const Color brass = Color(0xFFD9B45C);
 
-  /// Butter used as text — darkened to clear AA. Measured 5.67:1 (light),
+  /// Butter used as text — darkened to clear AA. Measured 5.70:1 (light),
   /// 11.39:1 (dark).
   static Color get brassText =>
       dark ? const Color(0xFFE8CC86) : const Color(0xFF7A5A15);
@@ -96,7 +103,7 @@ class Brand {
   /// than fixed).
   static Color onFill(Color fill) =>
       ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-          ? const Color(0xFFF1F2F0)
+          ? const Color(0xFFF6F2EA)
           : const Color(0xFF15181A);
 
   // ------------------------------------------------------------ typography
@@ -142,8 +149,8 @@ class Brand {
   static TextStyle get thai => TextStyle(color: leaf, height: 1.6);
 
   static ThemeData themeFor(bool d) {
-    final bg = d ? const Color(0xFF15181A) : const Color(0xFFF1F2F0);
-    final fg = d ? const Color(0xFFE9EDEC) : const Color(0xFF191D1F);
+    final bg = d ? const Color(0xFF15181A) : const Color(0xFFF6F2EA);
+    final fg = d ? const Color(0xFFE9EDEC) : const Color(0xFF1F1D19);
     final base = ThemeData(
       useMaterial3: true,
       brightness: d ? Brightness.dark : Brightness.light,
@@ -165,7 +172,7 @@ class Brand {
       textTheme:
           _lining(base.textTheme.apply(bodyColor: fg, displayColor: fg)),
       dividerTheme: DividerThemeData(
-          color: d ? const Color(0xFF2C3235) : const Color(0xFFD8DDDC)),
+          color: d ? const Color(0xFF2C3235) : const Color(0xFFE0D8C8)),
     );
   }
 
@@ -272,13 +279,13 @@ class Brand {
       color: muted,
     );
     final tp = TextPainter(
-      text: TextSpan(text: 'bake to perfection', style: st),
+      text: TextSpan(text: 'baked to perfection', style: st),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
     return SizedBox(
       width: tp.width - ls,
-      child: Text('bake to perfection',
+      child: Text('baked to perfection',
           style: st,
           maxLines: 1,
           softWrap: false,
