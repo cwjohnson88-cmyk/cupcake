@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1704.55 1317.45" width="1704.55" height="1317.45">
+  <title>Cupcake</title>
+  <svg id="Mark" x="592.3" y="0" width="520" height="520" viewBox="0 0 108 108" overflow="visible">
+      <g id="Mark rules" fill="#2E3E44">
+      <rect x="31" y="31.2" width="46" height="1.8"></rect>
+      <rect x="31" y="75" width="46" height="1.8"></rect>
+    </g>
+    <g id="Mark letter">
+      <text x="53.2" y="68" fill="#2E3E44" font-family="Marcellus, &#39;Times New Roman&#39;, serif" font-size="40" text-anchor="middle">C</text>
+    </g>
+  </svg>
+  <g id="Wordmark" transform="translate(0 600)">
+    <g id="Rules" fill="#2E3E44">
+      <rect x="0" y="0" width="1704.55" height="3.2"></rect>
+      <rect x="0" y="483.65" width="1704.55" height="3.2"></rect>
+    </g>
+    <text id="Word" x="0" y="346" fill="#2E3E44" font-family="Marcellus, &#39;Times New Roman&#39;, serif" font-size="286" letter-spacing="74.36" xml:space="preserve">CUPCAKE</text>
+    <text id="Tagline" x="837.5" y="665" fill="#2E3E44" font-family="Spectral, Georgia, serif" font-size="114" letter-spacing="29.64" text-anchor="middle" xml:space="preserve">bake to perfection</text>
+  </g>
+</svg>

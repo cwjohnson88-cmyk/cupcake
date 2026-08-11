@@ -12,12 +12,17 @@ import 'image_pick.dart';
 import 'models.dart';
 import 'store.dart';
 
-// The Cellar palette, matching the app.
-const PdfColor _leaf = PdfColor.fromInt(0xFF4A2C22);
-const PdfColor _gold = PdfColor.fromInt(0xFF9C3D5A); // word brass
-const PdfColor _brass = PdfColor.fromInt(0xFFC25E7A); // rules
-const PdfColor _ink = PdfColor.fromInt(0xFF241B18);
-const PdfColor _muted = PdfColor.fromInt(0xFF6E5A55);
+// The Slate & butter palette, matching the app.
+//
+// The documents print on white, so the two metals are NOT interchangeable
+// here: the butter surface value (#D9B45C) measures 1.76:1 and a hairline in
+// it all but vanishes on paper. Rules therefore take the deep butter, which is
+// the value design supplies for anything that has to be seen.
+const PdfColor _leaf = PdfColor.fromInt(0xFF253338);
+const PdfColor _gold = PdfColor.fromInt(0xFF2E3E44); // the wordmark, slate
+const PdfColor _brass = PdfColor.fromInt(0xFF7A5A15); // rules, deep butter
+const PdfColor _ink = PdfColor.fromInt(0xFF191D1F);
+const PdfColor _muted = PdfColor.fromInt(0xFF5F686B);
 
 /// Reveal a saved file in the OS file manager (desktop only, best-effort).
 Future<void> revealInFolder(String path) async {
@@ -134,9 +139,8 @@ Future<String?> exportPdf() async {
                   color: _gold,
                   fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 8),
-          pw.Text('baked to order',
-              style: pw.TextStyle(
-                  fontSize: 15, color: _leaf, fontStyle: pw.FontStyle.italic)),
+          pw.Text('bake to perfection',
+              style: pw.TextStyle(fontSize: 15, color: _leaf)),
           pw.SizedBox(height: 24),
           pw.Text('${recipes.length} recipes',
               style: const pw.TextStyle(fontSize: 13, color: _muted)),
@@ -380,20 +384,20 @@ pw.Widget _wordmarkPdf(_Brand b,
   return pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
     pw.Container(width: width, height: math.max(size * 0.70 * 0.016, 0.5),
         color: color),
-    pw.SizedBox(height: size * 0.30),
+    pw.SizedBox(height: size * 0.26),
     pw.Text('CUPCAKE',
         style: pw.TextStyle(
             font: b.display, fontSize: size, letterSpacing: track, color: color)),
-    pw.SizedBox(height: size * 0.30),
+    pw.SizedBox(height: size * 0.26),
     pw.Container(width: width, height: math.max(size * 0.70 * 0.016, 0.5),
         color: color),
     if (tagline) ...[
       pw.SizedBox(height: size * 0.125),
-      pw.Text('baked to order',
+      pw.Text('bake to perfection',
           style: pw.TextStyle(
-              font: b.italic,
+              font: b.text, // roman, not italic — design's ruling
               fontSize: size * 0.40,
-              letterSpacing: size * 0.40 * 0.20,
+              letterSpacing: size * 0.40 * 0.26,
               color: _muted)),
     ],
   ]);

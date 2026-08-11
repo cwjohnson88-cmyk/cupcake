@@ -215,9 +215,10 @@ class BookingsScreen extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-          color: Brand.gold.withValues(alpha: 0.10),
+          // A tint and an edge, not text — the butter surface value.
+          color: Brand.brass.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Brand.gold.withValues(alpha: 0.4))),
+          border: Border.all(color: Brand.brass.withValues(alpha: 0.4))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(Icons.notifications_active_outlined, size: 18, color: Brand.gold),

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Cupcake</title>
+  <g id="Mark rules" fill="#E8CC86">
+      <rect x="31" y="31.2" width="46" height="1.8"></rect>
+      <rect x="31" y="75" width="46" height="1.8"></rect>
+    </g>
+    <g id="Mark letter">
+      <text x="53.2" y="68" fill="#E8CC86" font-family="Marcellus, &#39;Times New Roman&#39;, serif" font-size="40" text-anchor="middle">C</text>
+    </g>
+</svg>

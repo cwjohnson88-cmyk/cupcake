@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080">
+  <title>Cupcake mark — working file, live text</title>
+  <desc>Layers: Ground, Safe zone guide (non-printing), Mark rules, Mark letter. Text is live Marcellus Regular. sRGB.</desc>
+  <g id="Ground">
+    <rect x="0" y="0" width="108" height="108" fill="#253338"></rect>
+  </g>
+  <g id="Safe zone guide" opacity="0" data-note="66dp guaranteed-visible circle - hide or delete before export">
+    <circle cx="54" cy="54" r="33" fill="none" stroke="#E8CC86" stroke-width="0.4" stroke-dasharray="2 2"></circle>
+  </g>
+  <g id="Mark rules" fill="#E8CC86">
+      <rect x="31" y="31.2" width="46" height="1.8"></rect>
+      <rect x="31" y="75" width="46" height="1.8"></rect>
+    </g>
+    <g id="Mark letter">
+      <text x="53.2" y="68" fill="#E8CC86" font-family="Marcellus, &#39;Times New Roman&#39;, serif" font-size="40" text-anchor="middle">C</text>
+    </g>
+</svg>

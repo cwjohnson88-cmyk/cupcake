@@ -1,11 +1,10 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Cupcake brand system — a PROVISIONAL warm palette (cocoa, raspberry,
-/// cream). Structure mirrors the sibling app so a designer can swap the
-/// values without touching any layout code.
-/// Original note: the "Cellar" palette and the Marcellus / Spectral
-/// type pairing, per the design package.
+/// Cupcake brand system — the **Slate & butter** palette, per the delivered
+/// design package (`design/_incoming/cupcake-brand`). The values-only swap the
+/// structure was built for: no layout code moved.
+/// Type pairing is unchanged — Marcellus display, Spectral text, both SIL OFL.
 ///
 /// [dark] is set from the user's theme choice before the tree builds; the
 /// colour getters return the light or dark value accordingly.
@@ -16,82 +15,89 @@ class Brand {
   /// App background. Warm cream paper in light, near-black green in dark —
   /// never pure white or pure black.
   static Color get paper =>
-      dark ? const Color(0xFF1E1512) : const Color(0xFFFDF6F0);
+      dark ? const Color(0xFF15181A) : const Color(0xFFF1F2F0);
 
   /// Panel and nav-bar fills.
   static Color get wash =>
-      dark ? const Color(0xFF2A1E1A) : const Color(0xFFF7EBE4);
+      dark ? const Color(0xFF202527) : const Color(0xFFE5E8E7);
 
-  /// Body text. Measured 15.76:1 on paper (light), 14.76:1 (dark).
+  /// Body text. Measured 15.12:1 on paper (light), 15.11:1 (dark).
   static Color get ink =>
-      dark ? const Color(0xFFF2E7E0) : const Color(0xFF241B18);
+      dark ? const Color(0xFFE9EDEC) : const Color(0xFF191D1F);
 
   /// Recessed secondary prose. One step, per the ruling — both legacy tokens
   /// resolve to it so nothing has to be renamed at 27 call sites.
   static Color get inkSoft =>
-      dark ? const Color(0xFFDCCCC5) : const Color(0xFF473834);
+      dark ? const Color(0xFFCBD2D1) : const Color(0xFF3B4245);
   static Color get inkQuiet => inkSoft;
 
   /// Placeholder labels on empty states, and disabled controls. NOT a text
   /// colour — it deliberately does not clear AA, which is correct for
   /// disabled and the reason nothing readable may use it.
   static Color get faint =>
-      dark ? const Color(0xFF7A6660) : const Color(0xFFA89189);
+      dark ? const Color(0xFF667073) : const Color(0xFF98A1A3);
 
-  /// Secondary text, values, captions. Measured 6.02:1 on paper (light),
-  /// 7.35:1 (dark).
+  /// Secondary text, values, captions. Measured 5.08:1 on paper (light),
+  /// 7.01:1 (dark).
   static Color get muted =>
-      dark ? const Color(0xFFB5A29C) : const Color(0xFF6E5A55);
+      dark ? const Color(0xFF9BA4A6) : const Color(0xFF5F686B);
 
   /// Every divider and rule in the UI.
   static Color get rule =>
-      dark ? const Color(0xFF3A2A24) : const Color(0xFFEFE0D6);
+      dark ? const Color(0xFF2C3235) : const Color(0xFFD8DDDC);
 
   /// The deep green ground: icon background, sidebar, primary buttons.
   ///
   /// This is a FILL, not a text colour. It is the same value in both themes,
   /// so it is unreadable as text on the dark paper — use [leaf] for text and
   /// icons.
-  static const Color leafFill = Color(0xFF4A2C22);
+  static const Color leafFill = Color(0xFF253338);
 
   /// Darkest ground — dark-theme paper and the splash.
-  static const Color inkGreen = Color(0xFF1E1512);
+  static const Color inkGreen = Color(0xFF15181A);
 
-  /// The accent for TEXT and ICONS. Deep green on light paper; the package's
-  /// dark palette contains no light green, so the dark accent is brass.
+  /// The accent for TEXT and ICONS. Slate on light paper; the dark palette's
+  /// accent is the butter, since slate is invisible on the dark paper.
   static Color get leaf =>
-      dark ? const Color(0xFFE8A0B4) : const Color(0xFF4A2C22);
+      dark ? const Color(0xFFE3C377) : const Color(0xFF253338);
 
-  /// The wordmark and the mark. Measured 6.08:1 on paper — unlike the palette
-  /// this was forked from, it clears AA at any size. [brassText] remains the
-  /// small-text value for consistency with the rest of the system.
+  /// The wordmark and the mark. Measured 9.90:1 on paper (light), 11.39:1
+  /// (dark) — it clears AA at any size.
   static Color get wordGold =>
-      dark ? const Color(0xFFE8A0B4) : const Color(0xFF9C3D5A);
+      dark ? const Color(0xFFE8CC86) : const Color(0xFF2E3E44);
 
-  /// Rules, secondary buttons, selected states. Measured 3.79:1 on paper, so
-  /// it is a SURFACE and large-text value only — [brassText] for small text.
-  static const Color brass = Color(0xFFC25E7A);
+  /// The butter. Measured **1.76:1** on light paper, so it is a SURFACE value
+  /// ONLY — it fails even the 3:1 bar for large text and UI edges. Design's
+  /// sheet calls it "surfaces and large text"; the large-text half of that is
+  /// not true on the light paper, so nothing readable may use it.
+  /// [brassText] is the value for anything you have to read.
+  static const Color brass = Color(0xFFD9B45C);
 
-  /// Brass used as small text — darkened to clear AA. Measured 7.07:1.
+  /// Butter used as text — darkened to clear AA. Measured 5.67:1 (light),
+  /// 11.39:1 (dark).
   static Color get brassText =>
-      dark ? const Color(0xFFE8A0B4) : const Color(0xFF8E3550);
+      dark ? const Color(0xFFE8CC86) : const Color(0xFF7A5A15);
 
-  /// Kept for call sites that used the old accent gold.
-  static Color get gold => dark ? const Color(0xFFE8A0B4) : brass;
+  /// Legacy alias for call sites that used the old accent gold.
+  ///
+  /// It resolves to [brassText], NOT [brass]: the butter surface measures
+  /// 1.76:1 on light paper, so anything readable painted in it disappears.
+  /// Use [brass] only behind something.
+  static Color get gold => brassText;
 
   /// Destructive actions and allergy warnings only. Never decorative.
   static Color get chili =>
-      dark ? const Color(0xFFE0876B) : const Color(0xFFA83A2B);
+      dark ? const Color(0xFFE08A6E) : const Color(0xFFA33A26);
 
   /// The foreground for anything sitting ON a filled surface.
   ///
-  /// Paper on the deep cocoa (11.71:1), ink on the raspberry (4.42:1 — paper
-  /// on that same fill measures only 3.79:1, which is why this is computed
-  /// rather than fixed).
+  /// Paper on the slate (11.62:1), ink on the butter (10.6:1 — paper on that
+  /// same fill measures only 1.76:1, which is why this is computed rather
+  /// than fixed).
   static Color onFill(Color fill) =>
       ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
-          ? const Color(0xFFFDF6F0)
-          : const Color(0xFF1E1512);
+          ? const Color(0xFFF1F2F0)
+          : const Color(0xFF15181A);
 
   // ------------------------------------------------------------ typography
   /// Display only — one weight, no italic, never more than about five words.
@@ -136,8 +142,8 @@ class Brand {
   static TextStyle get thai => TextStyle(color: leaf, height: 1.6);
 
   static ThemeData themeFor(bool d) {
-    final bg = d ? const Color(0xFF1E1512) : const Color(0xFFFDF6F0);
-    final fg = d ? const Color(0xFFF2E7E0) : const Color(0xFF241B18);
+    final bg = d ? const Color(0xFF15181A) : const Color(0xFFF1F2F0);
+    final fg = d ? const Color(0xFFE9EDEC) : const Color(0xFF191D1F);
     final base = ThemeData(
       useMaterial3: true,
       brightness: d ? Brightness.dark : Brightness.light,
@@ -159,7 +165,7 @@ class Brand {
       textTheme:
           _lining(base.textTheme.apply(bodyColor: fg, displayColor: fg)),
       dividerTheme: DividerThemeData(
-          color: d ? const Color(0xFF3A2A24) : const Color(0xFFEFE0D6)),
+          color: d ? const Color(0xFF2C3235) : const Color(0xFFD8DDDC)),
     );
   }
 
@@ -202,7 +208,7 @@ class Brand {
   /// is always the deep green ground even when the app is in light theme.
   static Widget wordmark(
       {double size = 22, bool tagline = true, bool onDark = false}) {
-    final markColor = onDark ? const Color(0xFFE8A0B4) : wordGold;
+    final markColor = onDark ? const Color(0xFFE8CC86) : wordGold;
     final track = size >= 24 ? 0.26 : 0.20;
     final ls = size * track;
     final style = TextStyle(
@@ -223,7 +229,7 @@ class Brand {
     // 1.6% of cap height, floored at a whole logical pixel so it can never
     // round to a half pixel and grey out on Android.
     final hair = math.max(capHeight * 0.016, 1.0);
-    final gap = size * 0.30;
+    final gap = size * 0.26; // design: 0.30 -> 0.26, per the delivered numbers
 
     Widget hairline() => SizedBox(
         width: wordWidth, height: hair, child: ColoredBox(color: markColor));
@@ -251,26 +257,28 @@ class Brand {
     ]);
   }
 
-  /// The tagline, tracked 0.20em with the trailing track removed so it stays
-  /// optically centred under the rules. Lower case always.
+  /// The tagline, tracked at the word's own 0.26em with the trailing track
+  /// removed so it stays optically centred under the rules. Lower case always.
+  ///
+  /// Roman, not italic: design's ruling is that an italic under a tracked
+  /// inscriptional cap reads as a caption apologising for the logo.
   static Widget _tagline(double size) {
-    final ls = size * 0.20;
+    final ls = size * 0.26;
     final st = TextStyle(
       fontFamily: textFace,
-      fontStyle: FontStyle.italic,
       fontSize: size,
       letterSpacing: ls,
       height: 1.0,
       color: muted,
     );
     final tp = TextPainter(
-      text: TextSpan(text: 'baked to order', style: st),
+      text: TextSpan(text: 'bake to perfection', style: st),
       textDirection: TextDirection.ltr,
       textScaler: TextScaler.noScaling,
     )..layout();
     return SizedBox(
       width: tp.width - ls,
-      child: Text('baked to order',
+      child: Text('bake to perfection',
           style: st,
           maxLines: 1,
           softWrap: false,
