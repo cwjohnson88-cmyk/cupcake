@@ -22,7 +22,7 @@ class Brand {
   static Color get wash =>
       dark ? const Color(0xFF2A1E1A) : const Color(0xFFF7EBE4);
 
-  /// Body text. 14.30:1 on paper.
+  /// Body text. Measured 15.76:1 on paper (light), 14.76:1 (dark).
   static Color get ink =>
       dark ? const Color(0xFFF2E7E0) : const Color(0xFF241B18);
 
@@ -38,7 +38,8 @@ class Brand {
   static Color get faint =>
       dark ? const Color(0xFF7A6660) : const Color(0xFFA89189);
 
-  /// Secondary text, values, captions. 5.55:1 on paper.
+  /// Secondary text, values, captions. Measured 6.02:1 on paper (light),
+  /// 7.35:1 (dark).
   static Color get muted =>
       dark ? const Color(0xFFB5A29C) : const Color(0xFF6E5A55);
 
@@ -61,15 +62,17 @@ class Brand {
   static Color get leaf =>
       dark ? const Color(0xFFE8A0B4) : const Color(0xFF4A2C22);
 
-  /// The wordmark and the mark. Do not use below 24px — it measures 4.38:1;
-  /// [brassText] is the small-text value.
+  /// The wordmark and the mark. Measured 6.08:1 on paper — unlike the palette
+  /// this was forked from, it clears AA at any size. [brassText] remains the
+  /// small-text value for consistency with the rest of the system.
   static Color get wordGold =>
       dark ? const Color(0xFFE8A0B4) : const Color(0xFF9C3D5A);
 
-  /// Rules, secondary buttons, selected states.
+  /// Rules, secondary buttons, selected states. Measured 3.79:1 on paper, so
+  /// it is a SURFACE and large-text value only — [brassText] for small text.
   static const Color brass = Color(0xFFC25E7A);
 
-  /// Brass used as small text — darkened to clear AA (5.41:1 on paper).
+  /// Brass used as small text — darkened to clear AA. Measured 7.07:1.
   static Color get brassText =>
       dark ? const Color(0xFFE8A0B4) : const Color(0xFF8E3550);
 
@@ -82,8 +85,9 @@ class Brand {
 
   /// The foreground for anything sitting ON a filled surface.
   ///
-  /// Paper on the greens, ink green on the metals. There is no case in this
-  /// identity where white sits on a metal — white on #D6B265 measures ~2:1.
+  /// Paper on the deep cocoa (11.71:1), ink on the raspberry (4.42:1 — paper
+  /// on that same fill measures only 3.79:1, which is why this is computed
+  /// rather than fixed).
   static Color onFill(Color fill) =>
       ThemeData.estimateBrightnessForColor(fill) == Brightness.dark
           ? const Color(0xFFFDF6F0)

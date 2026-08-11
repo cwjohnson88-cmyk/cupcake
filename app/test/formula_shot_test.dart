@@ -56,7 +56,10 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
     // The app's own theme, so body text renders in Spectral rather than in
     // the test framework's placeholder font.
-    await t.pumpWidget(MaterialApp(theme: Brand.themeFor(false), home: w));
+    await t.pumpWidget(MaterialApp(
+        theme: Brand.themeFor(false),
+        debugShowCheckedModeBanner: false, // these shots go to design
+        home: w));
     await t.pumpAndSettle();
     await expectLater(
         find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
