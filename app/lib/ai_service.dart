@@ -60,9 +60,23 @@ const Map<String, dynamic> _recipeSchema = {
     'cook': {'type': 'integer'},
     'heat': {'type': 'integer'}, // 0-5 chillies
     'headnote': {'type': 'string'},
+    // What one batch produces — the axis a bakery costs and plans against.
+    'yieldCount': {'type': 'integer'},
+    'yieldUnit': {'type': 'string'},
+    'servesPerUnit': {'type': 'integer'},
+    // Ingredients carry their weight and whether they are a flour, so a
+    // scanned formula arrives with baker's percentages already working.
     'ingredients': {
       'type': 'array',
-      'items': {'type': 'string'}
+      'items': {
+        'type': 'object',
+        'properties': {
+          'text': {'type': 'string'},
+          'grams': {'type': 'number'},
+          'isFlour': {'type': 'boolean'},
+        },
+        'required': ['text'],
+      },
     },
     'method': {
       'type': 'array',
@@ -72,10 +86,41 @@ const Map<String, dynamic> _recipeSchema = {
       'type': 'array',
       'items': {'type': 'string'}
     },
+    'tags': {
+      'type': 'array',
+      'items': {'type': 'string'}
+    },
     'notes': {'type': 'string'},
+    // The promise that nothing on the card is thrown away: anything the model
+    // could not place in a field above comes back here and is appended to the
+    // notes, where a person will see it.
+    'leftover': {'type': 'string'},
   },
   'required': ['name', 'ingredients', 'method'],
 };
+
+/// Told to every extraction path — scan, look-up and link import — so all
+/// three fill the same boxes to the same standard.
+const String _extractionRules =
+    'Ingredients: give each one as an object. "text" is the line exactly as '
+    'written, including its amount ("225 g butter, softened"). If the line '
+    'states a weight in grams, kilograms, ounces or pounds, also give "grams" '
+    'as that weight converted to grams — 1 oz = 28.35 g, 1 lb = 453.6 g. Do '
+    'NOT guess a weight from a volume such as cups or spoons; leave "grams" '
+    'out when the recipe does not state one. Set "isFlour" true for wheat, '
+    'bread, plain, all-purpose, cake, rye, spelt or gluten-free BLEND flours '
+    '— the ones a baker counts as the 100%. Almond and coconut flour are NOT '
+    'counted, nor are starches, cocoa or ground nuts. '
+    'Yield: if the recipe says what it makes, set "yieldCount" and '
+    '"yieldUnit" ("24" + "cookies", "2" + "loaves", "1" + "cake"). If it also '
+    'says how many portions one of those gives, set "servesPerUnit" — a cake '
+    'cut into 12 is servesPerUnit 12. Use "serves" only for a total serving '
+    'count with no unit. '
+    'Keep oven temperatures and tin sizes in the method step they belong to. '
+    'Anything printed on the source that does not fit a field — a byline, a '
+    'story, a wine note, a scribbled correction — goes in "leftover" verbatim. '
+    'Never discard text you cannot place, and never invent text that is not '
+    'there.';
 
 const String _systemPrompt =
     'You are a professional chef helping someone recreate a dish they ate. '
@@ -83,7 +128,9 @@ const String _systemPrompt =
     'clear, accurate home recipe. Use common measurements. Keep steps concise '
     'but complete. Set "heat" to how spicy the dish is on a 0-5 chilli scale '
     '(0 = not spicy). "subtitle" is a one-line descriptor. "headnote" is a '
-    'warm 1-2 sentence intro. Respond with a single JSON object only.';
+    'warm 1-2 sentence intro. '
+    '$_extractionRules '
+    'Respond with a single JSON object only.';
 
 /// Ask the AI to build a recipe from a free-text description. Returns an
 /// unsaved [Recipe] (fresh id + today's date) ready to open in the editor.
@@ -108,6 +155,7 @@ const String _importPrompt =
     '"subtitle" is a one-line descriptor, "headnote" a short 1-2 sentence '
     'intro (use the page\'s own intro if there is one). If the page has no '
     'recipe, return a JSON object with an empty "name" and empty arrays. '
+    '$_extractionRules '
     'Respond with a single JSON object only.';
 
 /// Fetch a web page and let the AI extract its recipe into the HfT boxes.
@@ -152,13 +200,15 @@ Future<Recipe> importRecipeFromUrl(String url) async {
 }
 
 const String _scanPrompt =
-    'You are a recipe parser. Extract the recipe shown in this image — it may '
-    'be a photo of a cookbook page, a printed or handwritten recipe card, or a '
-    'screenshot. Read all the text (including handwriting) and extract the '
-    'recipe faithfully into JSON: keep the original ingredient amounts and '
-    'steps, do not invent. Set "heat" 0-5 (0 if not spicy). If the image has no '
-    'recipe, return a JSON object with an empty "name" and empty arrays. '
-    'Respond with a single JSON object only.';
+    'You are reading a photograph of a recipe. It may be a cookbook page, a '
+    'printed or handwritten recipe card, a magazine clipping or a note. '
+    'Transcribe it into JSON. Read every word on the card, including anything '
+    'in the margins or on a second column. Keep the original amounts and '
+    'steps; do not invent, do not tidy, do not omit. Set "heat" 0-5 (0 if not '
+    'spicy). '
+    '$_extractionRules '
+    'If the image contains no recipe at all, return a JSON object with an '
+    'empty "name" and empty arrays. Respond with a single JSON object only.';
 
 /// Read a photo of a recipe (cookbook page, card, handwriting) with Gemini
 /// vision and extract it into the HfT boxes.
@@ -403,6 +453,12 @@ String _decodeEntities(String s) => s
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>');
 
+/// Turn a model's JSON into a [Recipe].
+///
+/// Exposed so the contract — especially the promise that nothing on a card is
+/// discarded — can be tested without a network call.
+Recipe recipeFromAiJson(Map j, String source) => _recipeFromAi(j, source);
+
 Recipe _recipeFromAi(Map j, String source) {
   final r = store.newDraft();
   r.name = (j['name'] as String? ?? '').trim();
@@ -412,11 +468,39 @@ Recipe _recipeFromAi(Map j, String source) {
   r.prep = (j['prep'] as num?)?.toInt();
   r.cook = (j['cook'] as num?)?.toInt();
   r.headnote = (j['headnote'] as String? ?? '').trim();
-  r.notes = (j['notes'] as String? ?? '').trim();
-  final ing = ((j['ingredients'] as List?) ?? const [])
-      .map((e) => Ingredient(e.toString().trim()))
-      .where((e) => e.text.isNotEmpty)
+  r.yieldCount = (j['yieldCount'] as num?)?.toInt();
+  r.yieldUnit = (j['yieldUnit'] as String? ?? '').trim();
+  r.servesPerUnit = (j['servesPerUnit'] as num?)?.toInt();
+  r.tags = ((j['tags'] as List?) ?? const [])
+      .map((e) => e.toString().trim())
+      .where((e) => e.isNotEmpty)
       .toList();
+
+  // Nothing on the card is thrown away: whatever the model could not place
+  // lands in the notes, where a person will actually read it, rather than
+  // being silently dropped.
+  final notes = (j['notes'] as String? ?? '').trim();
+  final leftover = (j['leftover'] as String? ?? '').trim();
+  r.notes = [
+    if (notes.isNotEmpty) notes,
+    if (leftover.isNotEmpty && leftover != notes) 'From the card:\n$leftover',
+  ].join('\n\n');
+
+  // Ingredients arrive as objects, but older responses (and any model that
+  // ignores the schema) send plain strings — read both.
+  final ing = <Ingredient>[];
+  for (final e in (j['ingredients'] as List?) ?? const []) {
+    if (e is Map) {
+      final text = (e['text'] as String? ?? '').trim();
+      if (text.isEmpty) continue;
+      final g = (e['grams'] as num?)?.toDouble();
+      ing.add(Ingredient(text, const [], (g != null && g > 0) ? g : null,
+          e['isFlour'] as bool? ?? false));
+    } else {
+      final text = e.toString().trim();
+      if (text.isNotEmpty) ing.add(Ingredient(text));
+    }
+  }
   r.groups = ing.isEmpty ? [] : [IngredientGroup(items: ing)];
   r.method = ((j['method'] as List?) ?? const [])
       .map((e) => MethodStep(e.toString().trim()))

@@ -87,7 +87,7 @@ class Recipe {
   List<IngredientGroup> groups;
   List<MethodStep> method;
   List<String> tools;
-  String category; // dish type: Soup, Dessert, Beverage... ('' = uncategorised)
+  String category; // what shelf it belongs on ('' = uncategorised)
   String notes;
   List<String> photos; // dish photos (file paths); first = cover
   List<String> menuPhotos; // menu keepsakes
@@ -138,13 +138,19 @@ class Recipe {
         tags = tags ?? [],
         nutrition = nutrition ?? {};
 
-  /// The dish types offered in the picker. A recipe may also carry any
-  /// custom category the user typed — this list is the starting point, not a
-  /// closed set.
+  /// The categories offered in the picker. A recipe may also carry any custom
+  /// category the user typed — this list is the starting point, not a closed
+  /// set.
+  ///
+  /// Inherited from the catering sibling, these were a chef's sections —
+  /// Canape, Soup, Grill. A baker files by what comes out of the oven, so
+  /// these are the bakery's own shelves. Any custom category a user has typed
+  /// still works; this list is only what's offered first.
   static const categories = [
-    'Canape', 'Starter', 'Soup', 'Salad', 'Main', 'Side', 'Grill', 'Fried',
-    'Pasta & rice', 'Bread', 'Sauce & condiment', 'Dessert', 'Beverage',
-    'Breakfast', 'Preserve',
+    'Cakes', 'Cupcakes & muffins', 'Cookies & bars', 'Breads',
+    'Sweet dough', 'Laminated', 'Pastries', 'Pies & tarts', 'Doughnuts',
+    'Scones & biscuits', 'Icings & fillings', 'Custards & creams',
+    'Savoury bakes', 'Preserves',
   ];
 
   String? get coverPhoto => photos.isNotEmpty ? photos.first : null;
