@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../brand.dart';
 import '../models.dart';
+import 'marks.dart';
 import 'recipe_screen.dart';
 
 /// Row of red chilis for the heat rating (0 shows an em dash).
@@ -40,8 +41,10 @@ class RecipeThumb extends StatelessWidget {
               width: size,
               height: size,
               color: Brand.wash,
-              child: Icon(Icons.restaurant_menu,
-                  color: Brand.muted, size: size * 0.42),
+              child: Center(
+                child: KitchenIcon(kRecipePlaceholder,
+                    size: size * 0.42, color: Brand.muted),
+              ),
             ),
     );
   }

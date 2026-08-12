@@ -15,6 +15,7 @@ import 'costing_screen.dart';
 import 'widgets.dart';
 import 'collections_screen.dart';
 import 'cook_mode_screen.dart';
+import 'marks.dart';
 import 'create_recipe_screen.dart';
 import 'variant_screen.dart';
 
@@ -108,8 +109,13 @@ class _RecipePage extends StatelessWidget {
                   else
                     Container(
                       color: Brand.leafFill,
-                      child: Icon(Icons.restaurant_menu,
-                          size: 90, color: Colors.white.withValues(alpha: 0.5)),
+                      // The same mark as the thumbnail, so a photo-less recipe
+                      // looks like itself in the list and on its own page.
+                      child: Center(
+                        child: KitchenIcon(kRecipePlaceholder,
+                            size: 90,
+                            color: Colors.white.withValues(alpha: 0.5)),
+                      ),
                     ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
