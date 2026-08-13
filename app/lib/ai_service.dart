@@ -206,6 +206,11 @@ const String _scanPrompt =
     'in the margins or on a second column. Keep the original amounts and '
     'steps; do not invent, do not tidy, do not omit. Set "heat" 0-5 (0 if not '
     'spicy). '
+    'TRANSCRIBE EVERY NUMBER EXACTLY AS PRINTED. Read each digit off the '
+    'image; do not round it, do not convert it to a more usual amount, and do '
+    'not fall back on what this kind of recipe normally calls for. If a '
+    'quantity is genuinely illegible, write what you can see and say so in '
+    '"leftover" — a wrong number is worse than an admitted gap. '
     '$_extractionRules '
     'If the image contains no recipe at all, return a JSON object with an '
     'empty "name" and empty arrays. Respond with a single JSON object only.';
@@ -328,6 +333,7 @@ Future<Recipe> _requestRecipe({
   required String user,
   required String onError,
   double temperature = 0.4,
+  int thinkingBudget = 0,
   String? imageB64,
   String? imageMime,
 }) async {
@@ -358,8 +364,13 @@ Future<Recipe> _requestRecipe({
     'generationConfig': {
       'responseMimeType': 'application/json',
       'responseSchema': _recipeSchema,
-      'thinkingConfig': {'thinkingBudget': 0},
-      'maxOutputTokens': 8000,
+      // Reading a photograph is the one path worth paying to think about:
+      // with no budget the model produced a plausible generic cookie recipe
+      // instead of the card in front of it — 280 g of flour came back as 200,
+      // and "8 oz dark chocolate" as "1/2 cup". Thinking is charged against
+      // maxOutputTokens on 2.5-flash, so the ceiling is raised to match.
+      'thinkingConfig': {'thinkingBudget': thinkingBudget},
+      'maxOutputTokens': 8000 + thinkingBudget,
       'temperature': temperature,
     },
   });
