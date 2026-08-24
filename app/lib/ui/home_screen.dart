@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
-import '../format.dart';
 import '../models.dart';
 import '../store.dart';
 import 'widgets.dart';
 import 'recipe_screen.dart';
-import 'events_screen.dart';
 import 'collections_screen.dart';
 import 'people_screen.dart';
 import 'products_screen.dart';
@@ -13,9 +11,9 @@ import 'converter_screen.dart';
 import 'new_recipe.dart';
 
 /// Home — the dashboard that ties everything together. Quick actions plus live
-/// glances into recipes, the meal plan, and catering events, with shortcuts to
-/// the organizers. [onNavigate] switches the bottom-nav tab
-/// (0 Home · 1 Recipes · 2 Planner · 3 Catering · 4 More).
+/// glances into recipes and the meal plan, with shortcuts to the organizers.
+/// [onNavigate] switches the bottom-nav tab
+/// (0 Home · 1 Recipes · 2 Planner · 3 More).
 class HomeScreen extends StatelessWidget {
   final void Function(int tab) onNavigate;
   const HomeScreen({super.key, required this.onNavigate});
@@ -30,7 +28,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.grid_view),
             tooltip: 'More',
-            onPressed: () => onNavigate(4),
+            onPressed: () => onNavigate(3),
           ),
         ],
       ),
@@ -44,8 +42,6 @@ class HomeScreen extends StatelessWidget {
             _recentRecipes(context),
             const SizedBox(height: 22),
             _thisWeek(context),
-            const SizedBox(height: 22),
-            _upcomingEvents(context),
             const SizedBox(height: 22),
             _shortcuts(context),
           ],
@@ -62,16 +58,8 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _action(
-              context, Icons.celebration_outlined, 'New event', Brand.wordGold,
-              () async {
-            final e = store.newEvent();
-            final ok = await showEventEdit(context, e, isNew: true);
-            if (ok == true && context.mounted) {
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => EventDetailScreen(e.id)));
-            }
-          }),
+          child: _action(context, Icons.event_note, 'Plan a bake', Brand.wordGold,
+              () => onNavigate(2)),
         ),
       ]);
 
@@ -200,45 +188,6 @@ class HomeScreen extends StatelessWidget {
     ]);
   }
 
-  // ---- upcoming events ----
-  Widget _upcomingEvents(BuildContext context) {
-    final events = store.eventsByDate.take(3).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _header('UPCOMING EVENTS', events.isEmpty ? 'Plan' : 'All events',
-          () => onNavigate(3)),
-      if (events.isEmpty)
-        _emptyCard(context, Icons.celebration_outlined,
-            'No events yet — plan a wedding, party, or catering job.',
-            () => onNavigate(3))
-      else
-        Container(
-          decoration: BoxDecoration(
-              color: Brand.wash, borderRadius: BorderRadius.circular(14)),
-          child: Column(children: [
-            for (final e in events)
-              ListTile(
-                leading: CircleAvatar(
-                    backgroundColor: Brand.gold.withValues(alpha: 0.2),
-                    child: Icon(Icons.celebration_outlined,
-                        color: Brand.wordGold)),
-                title: Text(e.name.isEmpty ? 'Untitled event' : e.name,
-                    style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
-                subtitle: Text(
-                    [
-                      if (e.date.isNotEmpty) prettyDate(e.date),
-                      '${e.guests} guests',
-                      '${e.dishes.length} dishes'
-                    ].join(' · '),
-                    style: TextStyle(color: Brand.muted, fontSize: 12)),
-                trailing: Icon(Icons.chevron_right, color: Brand.muted),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => EventDetailScreen(e.id))),
-              ),
-          ]),
-        ),
-    ]);
-  }
-
   // ---- shortcuts ----
   Widget _shortcuts(BuildContext context) {
     Widget chip(IconData icon, String label, Widget screen) => InkWell(
@@ -260,7 +209,7 @@ class HomeScreen extends StatelessWidget {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _header('TOOLS & ORGANIZERS', 'More', () => onNavigate(4)),
+      _header('TOOLS & ORGANIZERS', 'More', () => onNavigate(3)),
       Wrap(spacing: 10, runSpacing: 10, children: [
         chip(Icons.auto_stories_outlined, 'Recipe Books',
             const CollectionsScreen()),

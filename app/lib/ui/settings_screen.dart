@@ -4,13 +4,9 @@ import '../ai_service.dart';
 import '../brand.dart';
 import '../export_service.dart';
 import '../store.dart';
-import 'bookings_screen.dart';
-import 'business_screen.dart';
-import 'clients_screen.dart';
 import 'collections_screen.dart';
 import 'converter_screen.dart';
 import 'inventory_screen.dart';
-import 'menus_screen.dart';
 import 'pricebook_screen.dart';
 import 'people_screen.dart';
 import 'equipment_screen.dart';
@@ -49,23 +45,7 @@ class MoreScreen extends StatelessWidget {
                 () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const ProductsScreen()))),
             const SizedBox(height: 26),
-            const SectionLabel('Catering & business'),
-            _tile(context, Icons.badge_outlined, 'Clients',
-                'Contacts, diets & booking history',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const ClientsScreen()))),
-            _tile(context, Icons.calendar_month_outlined, 'Booking calendar',
-                'Every event by date, with deposit reminders',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const BookingsScreen()))),
-            _tile(context, Icons.calculate_outlined, 'Business & Overhead',
-                'Costs, overhead & the pricing math',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const BusinessScreen()))),
-            _tile(context, Icons.menu_book_outlined, 'Menus',
-                'Tasting, prix-fixe & seasonal menus',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const MenusScreen()))),
+            const SectionLabel('Costs & stock'),
             _tile(context, Icons.sell_outlined, 'Ingredient Price Book',
                 'Track what you pay, keep costs current',
                 () => Navigator.of(context).push(MaterialPageRoute(
@@ -172,18 +152,18 @@ class MoreScreen extends StatelessWidget {
               decoration: BoxDecoration(
                   color: Brand.wash, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Garlic Butter Steak',
+                Text('Brown Butter Chocolate Chip Cookies',
                     style: TextStyle(
                         fontFamily: Brand.displayFace, fontSize: 22, fontWeight: FontWeight.w600)),
                 SizedBox(height: 8),
-                Text('• 2 filet mignon steaks',
+                Text('• 280 g plain flour',
                     style: TextStyle(color: Brand.inkSoft, height: 1.5)),
-                Text('• 4 tbsp butter, 4 cloves garlic',
+                Text('• 225 g butter, browned',
                     style: TextStyle(color: Brand.inkSoft, height: 1.5)),
                 SizedBox(height: 8),
                 Text(
-                    '1. Pat the steaks dry and season well, then sear in a hot '
-                    'pan until a deep crust forms.',
+                    '1. Brown the butter until it smells nutty, then let it '
+                    'cool before creaming with the sugars.',
                     style: TextStyle(color: Brand.inkSoft, height: 1.5)),
               ]),
             ),

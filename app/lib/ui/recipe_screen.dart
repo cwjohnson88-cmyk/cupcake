@@ -142,7 +142,6 @@ class _RecipePage extends StatelessWidget {
     final u = store.recipeUsage(r.id);
     final name = r.name.isEmpty ? 'This recipe' : '“${r.name}”';
     final bits = <String>[
-      if (u.events > 0) '${u.events} catering event${u.events == 1 ? '' : 's'}',
       if (u.menus > 0) '${u.menus} menu${u.menus == 1 ? '' : 's'}',
       if (u.planned > 0) '${u.planned} planned meal${u.planned == 1 ? '' : 's'}',
     ];
@@ -164,8 +163,6 @@ class _RecipePage extends StatelessWidget {
           await showMakeVariantSheet(context, r);
         } else if (v == 'book') {
           showAddToCollectionSheet(context, r.id);
-        } else if (v == 'event') {
-          await _addToEvent(context, r);
         } else if (v == 'share') {
           await shareRecipe(r);
         } else if (v == 'delete') {
@@ -195,7 +192,6 @@ class _RecipePage extends StatelessWidget {
         PopupMenuItem(value: 'edit', child: Text('Edit')),
         PopupMenuItem(value: 'variant', child: Text('Make a variant')),
         PopupMenuItem(value: 'book', child: Text('Add to book')),
-        PopupMenuItem(value: 'event', child: Text('Add to catering event')),
         PopupMenuItem(value: 'share', child: Text('Share')),
         PopupMenuItem(value: 'delete', child: Text('Delete')),
       ],
@@ -1335,62 +1331,3 @@ Future<void> _addToPlan(BuildContext context, Recipe r) async {
   }
 }
 
-/// Add this recipe as a dish on a catering event's menu (pick event → course).
-Future<void> _addToEvent(BuildContext context, Recipe r) async {
-  HapticFeedback.selectionClick();
-  if (store.events.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No events yet — create one in the Catering tab first')));
-    return;
-  }
-  final event = await showModalBottomSheet<CateringEvent>(
-    context: context,
-    backgroundColor: Brand.paper,
-    showDragHandle: true,
-    builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 4),
-          child: Text('Add to which event?',
-              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 18)),
-        ),
-        for (final e in store.eventsByDate)
-          ListTile(
-            leading: Icon(Icons.celebration_outlined, color: Brand.wordGold),
-            title: Text(e.name.isEmpty ? 'Untitled event' : e.name),
-            subtitle: Text('${e.guests} guests',
-                style: TextStyle(color: Brand.muted, fontSize: 12)),
-            onTap: () => Navigator.pop(ctx, e),
-          ),
-      ]),
-    ),
-  );
-  if (event == null || !context.mounted) return;
-  final course = await showModalBottomSheet<String>(
-    context: context,
-    backgroundColor: Brand.paper,
-    showDragHandle: true,
-    builder: (ctx) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 4),
-          child: Text('Which course?',
-              style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
-        ),
-        for (final c in CateringEvent.courses)
-          ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),
-      ]),
-    ),
-  );
-  if (course == null) return;
-  event.dishes.add(EventDish(
-      recipeId: r.id,
-      course: course,
-      servings: event.guests,
-      costPerServing: r.costPerServing));
-  store.saveEvent(event);
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Added to ${event.name} ($course)')));
-  }
-}

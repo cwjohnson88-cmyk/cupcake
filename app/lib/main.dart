@@ -6,7 +6,6 @@ import 'store.dart';
 import 'ui/home_screen.dart';
 import 'ui/menu_screen.dart';
 import 'ui/plan_screen.dart';
-import 'ui/events_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/splash_screen.dart';
 
@@ -68,7 +67,6 @@ class _HomeShellState extends State<HomeShell> {
     (Icons.home_outlined, Icons.home, 'Home'),
     (Icons.restaurant_menu, Icons.restaurant_menu, 'Recipes'),
     (Icons.event_note, Icons.event_note, 'Planner'),
-    (Icons.celebration_outlined, Icons.celebration, 'Catering'),
     (Icons.grid_view, Icons.grid_view, 'More'),
   ];
 
@@ -79,7 +77,6 @@ class _HomeShellState extends State<HomeShell> {
       HomeScreen(onNavigate: _go),
       const RecipesScreen(),
       const PlanScreen(),
-      const EventsScreen(),
       const MoreScreen(),
     ];
     final desktop =

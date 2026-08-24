@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import '../brand.dart';
-import '../format.dart';
 import '../models.dart';
 import '../repo.dart';
 import '../store.dart';
-import 'events_screen.dart';
 import 'widgets.dart';
 
-/// Universal search-as-you-type: matches recipes AND catering events, grouped
+/// Search-as-you-type across recipes, grouped
 /// into sections. A tag-filter row narrows recipes.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -42,17 +40,6 @@ class _SearchScreenState extends State<SearchScreen> {
     return const [];
   }
 
-  List<CateringEvent> _matchEvents(String q) {
-    final t = q.trim().toLowerCase();
-    if (t.isEmpty) return const [];
-    return store.eventsByDate
-        .where((e) =>
-            e.name.toLowerCase().contains(t) ||
-            e.client.toLowerCase().contains(t) ||
-            e.venue.toLowerCase().contains(t))
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,7 +51,7 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: _onChanged,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: 'Search recipes & events…',
+            hintText: 'Search recipes…',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _ctrl.text.isEmpty
                 ? null
@@ -89,8 +76,6 @@ class _SearchScreenState extends State<SearchScreen> {
         builder: (context, _) {
           final tags = store.allTags;
           final q = _ctrl.text.trim();
-          // Events only match a typed query (they have no tags).
-          final events = (q.isNotEmpty && _tag == null) ? _matchEvents(q) : const <CateringEvent>[];
           final recipes = _recipes;
           final idle = q.isEmpty && _tag == null;
           return Column(children: [
@@ -98,17 +83,12 @@ class _SearchScreenState extends State<SearchScreen> {
             Expanded(
               child: idle
                   ? const _Hint()
-                  : (events.isEmpty && recipes.isEmpty)
+                  : recipes.isEmpty
                       ? Center(
                           child: Text('No matches',
                               style: TextStyle(color: Brand.muted)))
                       : ListView(
                           children: [
-                            if (events.isNotEmpty) ...[
-                              _sectionLabel(
-                                  'EVENTS · ${events.length}'),
-                              for (final e in events) _eventTile(context, e),
-                            ],
                             if (recipes.isNotEmpty) ...[
                               _sectionLabel('RECIPES · ${recipes.length}'),
                               for (var i = 0; i < recipes.length; i++)
@@ -132,24 +112,6 @@ class _SearchScreenState extends State<SearchScreen> {
                 letterSpacing: 1,
                 fontWeight: FontWeight.w700,
                 color: Brand.leaf)),
-      );
-
-  Widget _eventTile(BuildContext context, CateringEvent e) => ListTile(
-        leading: CircleAvatar(
-            backgroundColor: Brand.gold.withValues(alpha: 0.2),
-            child: Icon(Icons.celebration_outlined, color: Brand.wordGold)),
-        title: Text(e.name.isEmpty ? 'Untitled event' : e.name,
-            style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
-        subtitle: Text(
-            [
-              if (e.date.isNotEmpty) prettyDate(e.date),
-              '${e.guests} guests',
-              if (e.client.isNotEmpty) e.client,
-            ].join(' · '),
-            style: TextStyle(color: Brand.muted, fontSize: 12)),
-        trailing: Icon(Icons.chevron_right, color: Brand.muted),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => EventDetailScreen(e.id))),
       );
 
   Widget _tagBar(List<String> tags) => SizedBox(
@@ -183,13 +145,11 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = Repo.I.recipes.length;
-    final ev = store.events.length;
-    final line = n == 0 && ev == 0
-        ? 'Nothing to search yet — add a recipe or an event first.'
+    final line = n == 0
+        ? 'Nothing to search yet — add a recipe first.'
         : 'Start typing to search across your $n '
-            '${n == 1 ? 'recipe' : 'recipes'}'
-            '${ev > 0 ? ' and $ev ${ev == 1 ? 'event' : 'events'}' : ''}\n'
-            'by name, ingredient, client, or venue.';
+            '${n == 1 ? 'recipe' : 'recipes'}\n'
+            'by name or ingredient.';
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),

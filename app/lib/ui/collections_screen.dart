@@ -169,20 +169,10 @@ class CollectionDetailScreen extends StatelessWidget {
                 style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 20)),
             actions: [
               if (recipes.isNotEmpty)
-                PopupMenuButton<String>(
+                IconButton(
                   icon: const Icon(Icons.playlist_add),
-                  tooltip: 'Add all',
-                  onSelected: (v) {
-                    if (v == 'plan') _addAllToPlan(context, recipes);
-                    if (v == 'event') _addAllToEvent(context, recipes, book);
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                        value: 'plan', child: Text('Add all to meal plan')),
-                    PopupMenuItem(
-                        value: 'event',
-                        child: Text('Add all to a catering event')),
-                  ],
+                  tooltip: 'Add all to meal plan',
+                  onPressed: () => _addAllToPlan(context, recipes),
                 ),
             ],
           ),
@@ -234,67 +224,6 @@ class CollectionDetailScreen extends StatelessWidget {
     }
   }
 
-  /// Bulk-add every recipe in the book to a catering event's menu.
-  Future<void> _addAllToEvent(
-      BuildContext context, List<Recipe> recipes, Collection book) async {
-    if (store.events.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('No events yet — create one in the Catering tab')));
-      return;
-    }
-    final event = await showModalBottomSheet<CateringEvent>(
-      context: context,
-      backgroundColor: Brand.paper,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: Text('Add to which event?',
-                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
-          ),
-          for (final e in store.eventsByDate)
-            ListTile(
-              leading: Icon(Icons.celebration_outlined, color: Brand.wordGold),
-              title: Text(e.name.isEmpty ? 'Untitled event' : e.name),
-              subtitle: Text('${e.guests} guests',
-                  style: TextStyle(color: Brand.muted, fontSize: 12)),
-              onTap: () => Navigator.pop(ctx, e),
-            ),
-        ]),
-      ),
-    );
-    if (event == null || !context.mounted) return;
-    final course = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Brand.paper,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 4),
-            child: Text('As which course?',
-                style: TextStyle(fontFamily: Brand.displayFace, fontSize: 17)),
-          ),
-          for (final c in CateringEvent.courses)
-            ListTile(title: Text(c), onTap: () => Navigator.pop(ctx, c)),
-        ]),
-      ),
-    );
-    if (course == null) return;
-    for (final r in recipes) {
-      event.dishes.add(EventDish(
-          recipeId: r.id,
-          course: course,
-          servings: event.guests,
-          costPerServing: r.costPerServing));
-    }
-    store.saveEvent(event);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Added ${recipes.length} dishes to ${event.name}')));
-    }
-  }
 }
 
 /// A sheet to add/remove a recipe from books (with checkboxes), plus a quick
