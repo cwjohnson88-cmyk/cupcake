@@ -277,8 +277,14 @@ uncrackable.
    `test/pro_gate_test.dart`. Dev override is the only live source
    (`--dart-define=PRO=true`). Ships nothing user-visible yet — no entry point
    is gated. Cupcake 150 tests, Soufflé 15 tests, analyze clean.
-2. **Soufflé gating** — apply §5 to Soufflé (catering tab visible-but-locked).
-   Now testable end-to-end with the dev override.
+2. **Soufflé gating** — DONE (2026-08-24). Every §5 entry point is gated, so
+   the gate is not leaky: the Catering tab shows a `ProLockScreen` upsell for
+   free (real `EventsScreen` for Pro), the six "Catering & business" More tiles
+   carry a `PRO` badge and route to the paywall, the recipe and recipe-book
+   "add to event" actions call `ensurePro`, Home's "New event" is gated and its
+   upcoming-events glance is hidden for free, and Search omits events for free.
+   Testable end-to-end with `--dart-define=PRO=true`; a widget test asserts the
+   Catering tab flips locked→live on grant. 16 tests, analyze clean.
 3. **Play IAP** — `ProService` Android path + Restore. Soufflé can sell Pro.
 4. **Desktop license** — `ProService` Lemon Squeezy path + license screen.
 5. **Cupcake Orders** — build the feature from the retained catering code, gated
