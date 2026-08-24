@@ -227,11 +227,20 @@ timestamp and an expiry check folded into `isPro`. Recommend **skipping for v1**
 
 ## 7. Platform setup notes
 
-**Google Play**
-- One non-consumable product per app: `cupcake_pro`, `souffle_pro`.
-- `restorePurchases()` wired and a visible Restore button (policy).
-- Test via Play licence testers + an internal-testing track before production.
-- Add `in_app_purchase` to `pubspec.yaml` (official Flutter plugin).
+**Google Play** — code is done; this is the console/config checklist to make
+purchases live:
+1. In each app's Play Console entry, create a **non-consumable in-app product**
+   with id exactly `cupcake_pro` / `souffle_pro`, set its price (decision #3),
+   and **activate** it.
+2. Set an **upload key** and build a signed release (`flutter build appbundle`);
+   the app must be uploaded to Play at least on an **internal-testing** track —
+   IAP does not work for a sideloaded APK.
+3. Add **licence testers** (Play Console → Setup → License testing) so test
+   accounts can buy without being charged.
+4. Verify on a device signed into a tester account: buy, then a fresh reinstall
+   restores ownership, and Restore works.
+Already in code: `in_app_purchase ^3.3.0`, the non-consumable flow, the required
+Restore control, and graceful "not switched on" copy until step 1 is done.
 
 **Lemon Squeezy (desktop)**
 - One product per app with license keys enabled; set the per-key activation limit
@@ -285,7 +294,18 @@ uncrackable.
    upcoming-events glance is hidden for free, and Search omits events for free.
    Testable end-to-end with `--dart-define=PRO=true`; a widget test asserts the
    Catering tab flips locked→live on grant. 16 tests, analyze clean.
-3. **Play IAP** — `ProService` Android path + Restore. Soufflé can sell Pro.
+3. **Play IAP** — CODE DONE (2026-08-24), both apps. `in_app_purchase ^3.3.0`
+   added; `ProService` implements the Android path — `init()` subscribes to the
+   purchase stream and silently restores on launch, `buyPro()` launches the
+   one-time flow and resolves on the stream, `restore()` re-derives ownership,
+   and any grant calls `store.grantPro(Entitlement.play())` + `completePurchase`.
+   Wired into `main()` as a non-blocking `unawaited(proService.init())`. Product
+   ids: **`souffle_pro`**, **`cupcake_pro`** (non-consumable). Both APKs build;
+   tests + analyze clean. Until the product exists in the Play Console the
+   paywall degrades gracefully to "purchases not switched on yet".
+   **Remaining (your action — see §7):** create the products in the Play
+   Console, upload a signed build to an internal-testing track, add licence
+   testers. No more code needed to sell.
 4. **Desktop license** — `ProService` Lemon Squeezy path + license screen.
 5. **Cupcake Orders** — build the feature from the retained catering code, gated
    via `Feature.orders`; move price book / inventory / production behind the gate
