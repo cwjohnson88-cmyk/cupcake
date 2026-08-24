@@ -242,13 +242,17 @@ purchases live:
 Already in code: `in_app_purchase ^3.3.0`, the non-consumable flow, the required
 Restore control, and graceful "not switched on" copy until step 1 is done.
 
-**Lemon Squeezy (desktop)**
-- One product per app with license keys enabled; set the per-key activation limit
-  (e.g. 2 machines).
-- Uses the public `/v1/licenses/{activate,validate,deactivate}` endpoints over
-  the existing `http` client — no new dependency.
-- Store already ships the desktop Save-dialog / `revealInFolder` desktop paths,
-  so the license screen fits the existing `isDesktop` branch.
+**Lemon Squeezy (desktop)** — code is done; this is the dashboard checklist:
+1. On each app's product, turn on **License keys** and set the **activation
+   limit** (e.g. 2 machines) and, if wanted, a length/expiry.
+2. Price it (decision #3). Delivery is the licence key on the receipt.
+3. Test with a real test licence: activate on one machine (Pro unlocks, works
+   after going offline), hit the activation limit on a third, then Deactivate
+   from More and confirm the seat frees.
+Already in code: `activate` / `deactivate` against the public
+`/v1/licenses/*` endpoints over the existing `http` client (no new dependency,
+no shipped secret), `instanceId` persisted, and the desktop Deactivate control.
+Launch re-validation is intentionally omitted (§8).
 
 ---
 
@@ -306,7 +310,18 @@ uncrackable.
    **Remaining (your action — see §7):** create the products in the Play
    Console, upload a signed build to an internal-testing track, add licence
    testers. No more code needed to sell.
-4. **Desktop license** — `ProService` Lemon Squeezy path + license screen.
+4. **Desktop license** — CODE DONE (2026-08-24), both apps. `activateLicense`
+   POSTs to the Lemon Squeezy `/licenses/activate` endpoint (keyed by the licence
+   itself — no secret shipped), grants `Entitlement.license(key, instanceId)` on
+   success, and caches it so Pro then works offline; LS's own error text is
+   shown on failure. `deactivateLicense` frees the seat via `/licenses/deactivate`
+   and is offered as a "Pro licence — active → Deactivate" row in desktop More.
+   `Entitlement` now carries `instanceId`, persisted. Launch re-validation is
+   deliberately omitted (see §8) so a paying user never loses access to a blip.
+   The licence field is the paywall's existing desktop variant. Soufflé's Windows
+   release builds; 17 Soufflé / 151 Cupcake tests, analyze clean.
+   **Remaining (your action — see §7):** in the LS dashboard, enable licence keys
+   on the product and set the activation limit.
 5. **Cupcake Orders** — build the feature from the retained catering code, gated
    via `Feature.orders`; move price book / inventory / production behind the gate
    per the §5 decision.
