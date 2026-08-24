@@ -1,0 +1,311 @@
+# Pro Gate — technical spec
+
+Shared design for **Cupcake** and **Soufflé**. They are one engine, so the gate
+is built once and dropped into both; only the list of gated features differs.
+
+Status: spec. Nothing here is built yet. This is the piece every paid tier
+depends on, so it lands before any tiering ships.
+
+---
+
+## 0. Principles
+
+- **One switch.** The whole app reads a single boolean, `store.isPro`. It mirrors
+  the existing `aiAvailable` capability pattern exactly — one getter, read at
+  every gated point, backed by `shared_preferences`.
+- **Offline-first.** Entitlement is cached on the device. After the one online
+  step that establishes it (a Play restore or a license activation), Pro works
+  with no connection, forever.
+- **No account.** There is no login, no server of ours, no user record. Play is
+  the source of truth on Android; the license key is the source of truth on
+  desktop. Nothing to run, nothing to breach.
+- **Per-channel, not cross-device.** A Play purchase unlocks Pro on that Google
+  account's phones and tablets. A desktop license unlocks that desktop. They are
+  **separate products bought through separate channels** — by design, and it is
+  also what keeps the desktop sale clear of Play's "same app resold" rule. The
+  future companion app is the only bridge between the two.
+- **Fail closed, quietly.** If entitlement cannot be resolved, the app is free —
+  never a broken Pro. Free is a complete, good product, so failing to free is
+  never a bad experience.
+- **Honest-user-optimized.** A local flag is crackable and we will not pretend
+  otherwise (§8). No server-side receipt validation in v1 — it is not worth the
+  build for an app at this scale.
+- **AI is not gated.** Scan / look-up / import / nutrition stay free on the
+  user's own key, per the product map. The gate covers the business layer only.
+
+---
+
+## 1. Where Pro comes from
+
+`isPro` is true if **any** source is satisfied, resolved in this order:
+
+| # | Source | Platform | Mechanism |
+|---|--------|----------|-----------|
+| 1 | Dev override | any | `--dart-define=PRO=true` build flag (mirrors `GEMINI_KEY`) — for testing Pro without buying |
+| 2 | Play entitlement | Android / tablet | owned non-consumable IAP, id `cupcake_pro` / `souffle_pro` |
+| 3 | Desktop license | Windows | Lemon Squeezy license key, activated once, cached |
+
+The companion app (later) reads a paired desktop's license over the local link;
+out of scope for this spec.
+
+---
+
+## 2. Data model & persistence
+
+New `lib/entitlement.dart`:
+
+```dart
+enum ProSource { none, devOverride, play, license }
+
+class Entitlement {
+  final bool isPro;
+  final ProSource source;
+  final String? licenseKey;      // desktop only
+  final DateTime? since;
+  const Entitlement.free()
+      : isPro = false, source = ProSource.none, licenseKey = null, since = null;
+  const Entitlement(this.source, {this.licenseKey, this.since}) : isPro = true;
+}
+```
+
+`shared_preferences` keys (namespaced, joining the existing `ai_key` etc.):
+
+| key | type | meaning |
+|-----|------|---------|
+| `pro_source` | string | `play` \| `license` \| empty |
+| `pro_license_key` | string | the desktop key, if that is the source |
+| `pro_since` | int (epoch ms) | when it was first granted (analytics / receipts) |
+
+Nothing else is stored. Play ownership is re-derived from Play on each launch
+(§3), so we never trust a bare local "isPro=true" that Play cannot confirm; the
+desktop key is re-validatable against Lemon Squeezy but works from cache offline.
+
+Store additions (`store.dart`, the existing `ChangeNotifier` singleton):
+
+```dart
+Entitlement _ent = const Entitlement.free();
+bool get isPro => _ent.isPro || _kDevPro;      // _kDevPro from dart-define
+ProSource get proSource => _ent.source;
+void _setEntitlement(Entitlement e) { _ent = e; _persistPro(); notifyListeners(); }
+```
+
+Because `store` is already a `ChangeNotifier` the app listens to, every gated
+widget re-evaluates the moment Pro flips — no restart, no plumbing.
+
+---
+
+## 3. `ProService` — lifecycle & API
+
+New `lib/pro_service.dart`. Thin; delegates persistence to `store`.
+
+```dart
+Future<void> init();                 // called at startup, after store.load()
+Future<bool> buyPro();               // Android: launch Play purchase flow
+Future<bool> restore();              // Android: restorePurchases() (Play REQUIRES this)
+Future<LicenseResult> activateLicense(String key);  // desktop
+Future<void> clearPro();             // sign-out / testing
+```
+
+**Android (`in_app_purchase` plugin):**
+- `init()`: `isAvailable()`, then `restorePurchases()` and subscribe to
+  `purchaseStream`. Any `purchased`/`restored` for the pro product →
+  `store._setEntitlement(Entitlement(ProSource.play, since: now))`, then
+  `completePurchase(p)` (mandatory).
+- `buyPro()`: `queryProductDetails({proId})` → `buyNonConsumable(...)`. Result
+  arrives on the stream, handled as above.
+- `restore()`: `restorePurchases()`; same stream path. Surfaced as a "Restore
+  purchase" button (Play policy requires one).
+
+**Desktop (Lemon Squeezy License API, plain HTTPS — fits existing `http` use):**
+- `activateLicense(key)`: `POST https://api.lemonsqueezy.com/v1/licenses/activate`
+  with `license_key` + `instance_name` (e.g. the machine name). On
+  `{ "activated": true }`, store key + `ProSource.license`. On failure, return a
+  typed reason (invalid / activation-limit-reached / network) for the UI.
+- Cached thereafter; works offline. Optional silent re-validation
+  (`/v1/licenses/validate`) on launch when online, but **never** revoke Pro on a
+  network failure — only on an explicit `valid: false`.
+- `clearPro()` on desktop calls `/v1/licenses/deactivate` to free the seat.
+
+No auth header is needed on the license endpoints — they are keyed by the license
+itself. Activation limit (how many machines) is set per-product in the Lemon
+Squeezy dashboard.
+
+Startup order in `main()`: `await store.load(); await proService.init();` then
+`runApp`. `init()` is allowed to be slow / offline — the UI shows free until it
+resolves, which is correct (fail-closed).
+
+---
+
+## 4. Feature manifest & gating API
+
+Gating is binary, but the free/Pro line is centralised in **one list** so it is
+auditable and trivial to tune — not scattered `if (!isPro)` across 30 files.
+
+```dart
+enum Feature {
+  // shared business layer
+  priceBook, inventory, costingEngine,
+  // Soufflé
+  catering, clients, bookings, business, menus,
+  // Cupcake
+  orders, production, wholesaleMenus,
+}
+
+const Set<Feature> _proFeatures = { /* the ones behind the gate — see §5 */ };
+
+bool locked(Feature f) => _proFeatures.contains(f) && !store.isPro;
+```
+
+Two call patterns:
+
+```dart
+// 1. Guard an action. Returns true if allowed; otherwise shows the paywall.
+Future<bool> ensurePro(BuildContext c, Feature f) async {
+  if (!locked(f)) return true;
+  await showProSheet(c, feature: f);
+  return store.isPro;               // true if they bought inside the sheet
+}
+
+// 2. Mark a visible-but-locked entry point.
+Widget ProBadge();                  // small "PRO" pill in the app's accent
+```
+
+Rule of thumb: **navigation into a Pro area** uses `ProBadge` + `ensurePro`
+(the tile stays visible, tapping opens the paywall); **an action button** inside
+a mixed screen calls `ensurePro` and proceeds only on true.
+
+---
+
+## 5. Gated entry points (concrete)
+
+### Soufflé (catering is its Pro core — visible but locked for free users)
+- `Catering` tab → whole `EventsScreen` (and its event PDFs: proposal, invoice,
+  run sheet, event shopping — all reached from inside a gated event)
+- More → Clients, Booking calendar, Business & Overhead, Menus, Price Book, Inventory
+- Recipe screen → "Add to catering event"
+- Recipe book → "Add all to a catering event"
+
+### Cupcake (Orders does not exist yet; other tools are currently free)
+- **Orders** tab → the new bakery-order feature (built from the retained catering
+  code), gated from day one
+- **Confirm the line for tools that are free today:** `production` (bake-day
+  planner), `priceBook`, `inventory`. The map places them in Pro. This spec makes
+  moving them a **one-line change** to `_proFeatures` — but it is a product call
+  because a free user loses bake-day planning. **Recommendation:** Pro =
+  production + price book + inventory + auto-costing; keep the lightweight
+  per-recipe "cost & suggested price" (already in the recipe detail) **free**, so
+  a hobby baker can still price one cake without paying.
+
+The catering *code* Cupcake still carries (unreachable since Path A) is the raw
+material for `orders`; it is not re-listed here because it is not a user-facing
+entry point until Orders is built.
+
+---
+
+## 6. Paywall (`showProSheet`)
+
+One sheet, both apps, themed by brand accent. Contents:
+- **What Pro is** — a short, app-specific line ("Run your catering business" /
+  "Run your bakery"), then the included list (pulled from §5).
+- **Price** — the one-time figure (still TBD in the map; the sheet needs it).
+- **Primary action:**
+  - Android: **Unlock Pro** → `buyPro()`.
+  - Desktop: **Enter license key** field → `activateLicense()`, with a link to
+    where to buy.
+- **Restore purchase** (Android, always shown — Play requires it).
+- Entry context: when opened from a specific locked feature, the sheet leads with
+  that feature ("Invoices are part of Pro") for relevance.
+
+Post-purchase: sheet closes, `store` notifies, the locked tile the user tapped is
+now live — no restart.
+
+Optional (**decide**, §11): a time-limited free trial. Adds a `trial_started`
+timestamp and an expiry check folded into `isPro`. Recommend **skipping for v1**
+— it complicates a clean one-time model; add later if conversion needs it.
+
+---
+
+## 7. Platform setup notes
+
+**Google Play**
+- One non-consumable product per app: `cupcake_pro`, `souffle_pro`.
+- `restorePurchases()` wired and a visible Restore button (policy).
+- Test via Play licence testers + an internal-testing track before production.
+- Add `in_app_purchase` to `pubspec.yaml` (official Flutter plugin).
+
+**Lemon Squeezy (desktop)**
+- One product per app with license keys enabled; set the per-key activation limit
+  (e.g. 2 machines).
+- Uses the public `/v1/licenses/{activate,validate,deactivate}` endpoints over
+  the existing `http` client — no new dependency.
+- Store already ships the desktop Save-dialog / `revealInFolder` desktop paths,
+  so the license screen fits the existing `isDesktop` branch.
+
+---
+
+## 8. Security & honesty
+
+Local entitlement flags can be edited by a determined user, and we accept that.
+For a niche, one-time-purchase kitchen app the correct investment is low:
+- Play's `restorePurchases` is trustworthy enough on its own for Android.
+- A Lemon Squeezy activation with a machine limit is enough for desktop.
+- **No** server-side receipt validation in v1 (a real backend for an
+  offline-first, no-account app is the wrong trade).
+The honest majority pays; the gate exists to make buying the easy path, not to be
+uncrackable.
+
+---
+
+## 9. Testing
+
+- `--dart-define=PRO=true` flips the whole app to Pro with no purchase — the
+  primary way to develop and screenshot gated screens.
+- Android: Play licence-tester accounts against the internal track; verify buy,
+  restore, and a fresh install re-deriving ownership.
+- Desktop: a real Lemon Squeezy test license; verify activate, offline-after,
+  activation-limit-reached, invalid-key, and deactivate.
+- A widget test asserting every `_proFeatures` entry point routes to the paywall
+  when `isPro` is false and through when true.
+
+---
+
+## 10. Build order
+
+1. **Gate mechanism** — DONE (2026-08-24), both apps. `entitlement.dart`,
+   `pro_service.dart` (stubs), `ui/pro_sheet.dart` (`ProBadge` / `ensurePro` /
+   `showProSheet`), store `isPro` / `grantPro` / `clearPro` + persistence, and
+   `test/pro_gate_test.dart`. Dev override is the only live source
+   (`--dart-define=PRO=true`). Ships nothing user-visible yet — no entry point
+   is gated. Cupcake 150 tests, Soufflé 15 tests, analyze clean.
+2. **Soufflé gating** — apply §5 to Soufflé (catering tab visible-but-locked).
+   Now testable end-to-end with the dev override.
+3. **Play IAP** — `ProService` Android path + Restore. Soufflé can sell Pro.
+4. **Desktop license** — `ProService` Lemon Squeezy path + license screen.
+5. **Cupcake Orders** — build the feature from the retained catering code, gated
+   via `Feature.orders`; move price book / inventory / production behind the gate
+   per the §5 decision.
+6. **Companion app** — separate track, later.
+
+Steps 1–2 are the foundation and unblock everything; 3 and 4 are independent of
+each other and can go in either order.
+
+---
+
+## 11. Decisions — locked 2026-08-24
+
+1. **Cupcake's free/Pro line** — LOCKED: Pro = bake-day planner + price book +
+   inventory + auto-costing. Free keeps the per-recipe "cost & suggested price".
+   Encoded in `proFeatures` (`lib/entitlement.dart`).
+2. **Trial** — LOCKED: no trial in v1.
+3. **Price points** — STILL OPEN (your call). Not needed for Steps 1–2; the
+   paywall shows "one-time — price coming soon" until set.
+4. **Soufflé's Pro tabs** — LOCKED: visible + `PRO` badge.
+
+---
+
+## 12. Rough effort
+
+- Steps 1–2 (mechanism + Soufflé gating): ~1 focused build session.
+- Step 3 (Play IAP): ~half a session plus Play Console setup and a test cycle.
+- Step 4 (desktop license): ~half a session plus Lemon Squeezy setup.
+- Step 5 (Cupcake Orders) is its own project, sized separately.
