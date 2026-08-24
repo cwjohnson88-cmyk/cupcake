@@ -322,9 +322,18 @@ uncrackable.
    release builds; 17 Soufflé / 151 Cupcake tests, analyze clean.
    **Remaining (your action — see §7):** in the LS dashboard, enable licence keys
    on the product and set the activation limit.
-5. **Cupcake Orders** — build the feature from the retained catering code, gated
-   via `Feature.orders`; move price book / inventory / production behind the gate
-   per the §5 decision.
+5. **Cupcake Orders** — DONE (2026-08-24). A purpose-built bakery **Order**
+   (customer, due date/time, pickup-or-delivery, line items with qty/price/notes,
+   deposit, status ordered→baking→ready→completed, notes) with store CRUD and
+   persistence — cleaner than bending the catering event, which stays dormant.
+   New `Orders` tab (`OrdersTab`, gated via `Feature.orders`) with a list and a
+   full editor; the paywall/`ProLock` copy is bakery-specific. Price book and
+   inventory in More are now `_proTile` (PRO badge → paywall), and the Planner's
+   "Bake days" (production) sub-tab shows a `ProLock` for free — the meal planner
+   and shopping list stay free. `ProLockScreen` was split into a reusable
+   `ProLock` body for embedding in a tab. Verified running on Windows (Orders
+   live in the sidebar with Pro on); Android + Windows build; 158 tests
+   (7 new for Orders), analyze clean.
 6. **Companion app** — separate track, later.
 
 Steps 1–2 are the foundation and unblock everything; 3 and 4 are independent of

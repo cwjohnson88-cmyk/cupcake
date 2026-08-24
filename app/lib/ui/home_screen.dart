@@ -13,7 +13,7 @@ import 'new_recipe.dart';
 /// Home — the dashboard that ties everything together. Quick actions plus live
 /// glances into recipes and the meal plan, with shortcuts to the organizers.
 /// [onNavigate] switches the bottom-nav tab
-/// (0 Home · 1 Recipes · 2 Planner · 3 More).
+/// (0 Home · 1 Recipes · 2 Planner · 3 Orders · 4 More).
 class HomeScreen extends StatelessWidget {
   final void Function(int tab) onNavigate;
   const HomeScreen({super.key, required this.onNavigate});
@@ -28,7 +28,7 @@ class HomeScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.grid_view),
             tooltip: 'More',
-            onPressed: () => onNavigate(3),
+            onPressed: () => onNavigate(4),
           ),
         ],
       ),
@@ -209,7 +209,7 @@ class HomeScreen extends StatelessWidget {
           ),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _header('TOOLS & ORGANIZERS', 'More', () => onNavigate(3)),
+      _header('TOOLS & ORGANIZERS', 'More', () => onNavigate(4)),
       Wrap(spacing: 10, runSpacing: 10, children: [
         chip(Icons.auto_stories_outlined, 'Recipe Books',
             const CollectionsScreen()),

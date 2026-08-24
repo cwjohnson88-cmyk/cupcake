@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'entitlement.dart';
 import 'models.dart';
+import 'order.dart';
 import 'quantity.dart';
 import 'substitutions.dart' show starterLibrary;
 
@@ -35,6 +36,7 @@ class Store extends ChangeNotifier {
   static const _kTextScale = 'text_scale';
   static const _kThemeMode = 'theme_mode';
   static const _kAiKey = 'ai_key';
+  static const _kOrders = 'orders';
   static const _kProSource = 'pro_source';
   static const _kProLicense = 'pro_license_key';
   static const _kProInstance = 'pro_instance';
@@ -62,7 +64,8 @@ class Store extends ChangeNotifier {
   final List<Person> people = []; // household members you cook for
   // dateKey -> slot -> [personId] : who's eating each planned meal
   final Map<String, Map<String, List<String>>> mealAttendees = {};
-  final List<CateringEvent> events = []; // catering jobs / banquets
+  final List<CateringEvent> events = []; // catering jobs / banquets (dormant)
+  final List<Order> orders = []; // bakery orders — custom cake / wholesale
   final List<Menu> menus = []; // reusable tasting/seasonal menus
   final List<PriceItem> priceBook = []; // ingredient prices
   final List<Swap> swaps = []; // substitution library (seeded on first run)
@@ -150,7 +153,7 @@ class Store extends ChangeNotifier {
     // after a restore, or in a test — used to double everything it found.
     for (final list in [
       recipes, products, collections, people, events, menus, priceBook,
-      swaps, equipment, production, overhead, clients, shopping
+      swaps, equipment, production, overhead, clients, shopping, orders
     ]) {
       list.clear();
     }
@@ -183,6 +186,8 @@ class Store extends ChangeNotifier {
     _section('meal attendees', _loadAttendees);
     _section('events',
         () => _eachRecord(_p.getString(_kEvents), (m) => events.add(CateringEvent.fromJson(m))));
+    _section('orders',
+        () => _eachRecord(_p.getString(_kOrders), (m) => orders.add(Order.fromJson(m))));
     _section('menus',
         () => _eachRecord(_p.getString(_kMenus), (m) => menus.add(Menu.fromJson(m))));
     _section('price book',
@@ -812,6 +817,45 @@ class Store extends ChangeNotifier {
 
   CateringEvent newEvent() =>
       CateringEvent(id: newId('ev'));
+
+  // ---------------------------------------------------------------- orders
+
+  Order newOrder() => Order(id: newId('ord'), created: todayIsoLocal());
+
+  /// Upcoming first: dated orders by due date, then undated, then by newest.
+  List<Order> get ordersByDue {
+    final list = [...orders];
+    list.sort((a, b) {
+      if (a.due.isEmpty != b.due.isEmpty) return a.due.isEmpty ? 1 : -1;
+      final d = a.due.compareTo(b.due);
+      return d != 0 ? d : b.created.compareTo(a.created);
+    });
+    return list;
+  }
+
+  /// Orders still to fulfil — anything not marked completed.
+  List<Order> get openOrders =>
+      ordersByDue.where((o) => o.status != OrderStatus.completed).toList();
+
+  void saveOrder(Order o) {
+    final i = orders.indexWhere((x) => x.id == o.id);
+    if (i >= 0) {
+      orders[i] = o;
+    } else {
+      orders.add(o);
+    }
+    _saveOrders();
+    notifyListeners();
+  }
+
+  void deleteOrder(String id) {
+    orders.removeWhere((o) => o.id == id);
+    _saveOrders();
+    notifyListeners();
+  }
+
+  void _saveOrders() =>
+      _p.setString(_kOrders, jsonEncode(orders.map((e) => e.toJson()).toList()));
 
   void saveEvent(CateringEvent e) {
     final i = events.indexWhere((x) => x.id == e.id);

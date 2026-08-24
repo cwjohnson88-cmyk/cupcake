@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../brand.dart';
+import '../entitlement.dart';
 import '../models.dart';
 import '../quantity.dart';
 import '../repo.dart';
 import '../store.dart';
 import 'people_screen.dart';
+import 'pro_sheet.dart';
 import 'production_screen.dart';
 import 'recipe_screen.dart';
 import 'recipe_picker.dart';
@@ -42,8 +44,19 @@ class PlanScreen extends StatelessWidget {
           builder: (context, _) =>
               TabBarView(children: [
             // Bake days first: for a bakery this is the tab that gets opened,
-            // and the meal planner is the home-cook side of the app.
-            const ProductionScreen(embedded: true),
+            // and the meal planner is the home-cook side of the app. Bake-day
+            // planning is Pro; the meal planner and shopping list stay free.
+            locked(Feature.production)
+                ? const ProLock(
+                    feature: Feature.production,
+                    headline: 'Plan your bake days.',
+                    bullets: [
+                      'Work backward from an order to a start time',
+                      'Batches sized to your mixer and oven',
+                      'One costed shopping list for the whole day',
+                    ],
+                  )
+                : const ProductionScreen(embedded: true),
             _Planner(),
             _Shopping(),
           ]),

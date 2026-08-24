@@ -7,6 +7,7 @@ import '../export_service.dart';
 import '../image_pick.dart' show isDesktop;
 import '../pro_service.dart';
 import '../store.dart';
+import 'pro_sheet.dart';
 import 'collections_screen.dart';
 import 'converter_screen.dart';
 import 'inventory_screen.dart';
@@ -49,14 +50,12 @@ class MoreScreen extends StatelessWidget {
                     builder: (_) => const ProductsScreen()))),
             const SizedBox(height: 26),
             const SectionLabel('Costs & stock'),
-            _tile(context, Icons.sell_outlined, 'Ingredient Price Book',
+            _proTile(context, Icons.sell_outlined, 'Ingredient Price Book',
                 'Track what you pay, keep costs current',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const PriceBookScreen()))),
-            _tile(context, Icons.inventory_2_outlined, 'Inventory & par levels',
-                'On-hand stock with a reorder list',
-                () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const InventoryScreen()))),
+                Feature.priceBook, () => const PriceBookScreen()),
+            _proTile(context, Icons.inventory_2_outlined,
+                'Inventory & par levels', 'On-hand stock with a reorder list',
+                Feature.inventory, () => const InventoryScreen()),
             const SizedBox(height: 26),
             const SectionLabel('AI features'),
             _tile(
@@ -189,7 +188,7 @@ class MoreScreen extends StatelessWidget {
   }
 
   Widget _tile(BuildContext context, IconData icon, String title, String sub,
-          VoidCallback onTap) =>
+          VoidCallback onTap, {Widget? trailing}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Material(
@@ -203,10 +202,29 @@ class MoreScreen extends StatelessWidget {
                 style: const TextStyle(fontFamily: Brand.displayFace, fontSize: 16)),
             subtitle: Text(sub,
                 style: TextStyle(color: Brand.muted, fontSize: 12.5)),
-            trailing: Icon(Icons.chevron_right, color: Brand.muted),
+            trailing: trailing ?? Icon(Icons.chevron_right, color: Brand.muted),
             onTap: onTap,
           ),
         ),
+      );
+
+  /// A More tile behind the Pro gate: a PRO badge and a tap that opens the
+  /// paywall for a free baker, the normal tile for a Pro one. The whole screen
+  /// is inside a store ListenableBuilder, so the badge clears on grant.
+  Widget _proTile(BuildContext context, IconData icon, String title, String sub,
+          Feature feature, Widget Function() target) =>
+      _tile(
+        context,
+        icon,
+        title,
+        sub,
+        () async {
+          if (await ensurePro(context, feature) && context.mounted) {
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => target()));
+          }
+        },
+        trailing: locked(feature) ? const ProBadge() : null,
       );
 
   /// Release this machine's desktop licence seat, after confirming. Re-entering
