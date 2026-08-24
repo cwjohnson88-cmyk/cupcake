@@ -4,9 +4,9 @@
 // wrong, and all three fall out of pure functions — so they get tested here
 // rather than by squinting at a screen.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tastebook/bakers.dart';
-import 'package:tastebook/costing.dart';
-import 'package:tastebook/models.dart';
+import 'package:cupcake/bakers.dart';
+import 'package:cupcake/costing.dart';
+import 'package:cupcake/models.dart';
 
 Recipe _sourdough() => Recipe(
       id: 't1',

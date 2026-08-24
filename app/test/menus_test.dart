@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/store.dart';
-import 'package:tastebook/ui/menus_screen.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/store.dart';
+import 'package:cupcake/ui/menus_screen.dart';
 
 Menu _buche() => Menu(
       id: 'm1',

@@ -3,9 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/store.dart';
-import 'package:tastebook/ui/production_screen.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/store.dart';
+import 'package:cupcake/ui/production_screen.dart';
 
 void _phone(WidgetTester t) {
   t.view.physicalSize = const Size(360 * 3, 800 * 3);

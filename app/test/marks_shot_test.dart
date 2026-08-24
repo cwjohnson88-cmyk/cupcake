@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tastebook/brand.dart';
-import 'package:tastebook/ui/marks.dart';
+import 'package:cupcake/brand.dart';
+import 'package:cupcake/ui/marks.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);

@@ -3,11 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/store.dart';
-import 'package:tastebook/ui/recipe_screen.dart';
-import 'package:tastebook/ui/swaps_screen.dart';
-import 'package:tastebook/ui/variant_screen.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/store.dart';
+import 'package:cupcake/ui/recipe_screen.dart';
+import 'package:cupcake/ui/swaps_screen.dart';
+import 'package:cupcake/ui/variant_screen.dart';
 
 Recipe _cake() => Recipe(
       id: 'c1',

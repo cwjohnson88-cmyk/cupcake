@@ -7,9 +7,9 @@
 // margin note fits no field, and a model that ignores the schema.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/ai_service.dart';
-import 'package:tastebook/bakers.dart';
-import 'package:tastebook/store.dart';
+import 'package:cupcake/ai_service.dart';
+import 'package:cupcake/bakers.dart';
+import 'package:cupcake/store.dart';
 
 void main() {
   setUp(() async {

@@ -10,16 +10,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/brand.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/store.dart';
-import 'package:tastebook/ui/costing_screen.dart';
-import 'package:tastebook/ui/create_recipe_screen.dart';
-import 'package:tastebook/ui/recipe_screen.dart';
-import 'package:tastebook/ui/menus_screen.dart';
-import 'package:tastebook/ui/production_screen.dart';
-import 'package:tastebook/ui/swaps_screen.dart';
-import 'package:tastebook/ui/variant_screen.dart';
+import 'package:cupcake/brand.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/store.dart';
+import 'package:cupcake/ui/costing_screen.dart';
+import 'package:cupcake/ui/create_recipe_screen.dart';
+import 'package:cupcake/ui/recipe_screen.dart';
+import 'package:cupcake/ui/menus_screen.dart';
+import 'package:cupcake/ui/production_screen.dart';
+import 'package:cupcake/ui/swaps_screen.dart';
+import 'package:cupcake/ui/variant_screen.dart';
 
 Future<void> _loadFont(String family, List<String> files) async {
   final loader = FontLoader(family);

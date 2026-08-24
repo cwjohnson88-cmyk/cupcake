@@ -5,8 +5,8 @@
 // batches that need six oven loads. Every number below was worked out by hand
 // first.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/production.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/production.dart';
 
 /// 24 cookies a batch, 12 minutes in the oven, 20 minutes to make up.
 /// One batch of dough weighs 2400 g.

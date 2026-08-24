@@ -7,11 +7,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/store.dart';
-import 'package:tastebook/ui/costing_screen.dart';
-import 'package:tastebook/ui/create_recipe_screen.dart';
-import 'package:tastebook/ui/recipe_screen.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/store.dart';
+import 'package:cupcake/ui/costing_screen.dart';
+import 'package:cupcake/ui/create_recipe_screen.dart';
+import 'package:cupcake/ui/recipe_screen.dart';
 
 Recipe _sourdough() => Recipe(
       id: 't1',

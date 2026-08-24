@@ -2,8 +2,8 @@
 // important — what it leaves alone. A swap that fires on the wrong line is
 // worse than one that never fires, because the baker has to catch it.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tastebook/models.dart';
-import 'package:tastebook/substitutions.dart';
+import 'package:cupcake/models.dart';
+import 'package:cupcake/substitutions.dart';
 
 var _n = 0;
 String _id() => 'sw${++_n}';
