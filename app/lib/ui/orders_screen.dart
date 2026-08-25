@@ -194,7 +194,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       ..contact = _contact.text.trim()
       ..address = _address.text.trim()
       ..notes = _notes.text.trim()
-      ..deposit = double.tryParse(_deposit.text.trim()) ?? 0;
+      ..deposit =
+          ((double.tryParse(_deposit.text.trim()) ?? 0).clamp(0, 1e9)).toDouble();
     store.saveOrder(o);
     Navigator.of(context).pop();
   }
@@ -529,8 +530,11 @@ class _ItemSheetState extends State<_ItemSheet> {
                 context,
                 OrderItem(
                   description: _desc.text.trim(),
-                  quantity: int.tryParse(_qty.text.trim()) ?? 1,
-                  unitPrice: double.tryParse(_price.text.trim()) ?? 0,
+                  // Never let a stray 0/negative make a negative line total.
+                  quantity: (int.tryParse(_qty.text.trim()) ?? 1).clamp(1, 100000),
+                  unitPrice: ((double.tryParse(_price.text.trim()) ?? 0)
+                          .clamp(0, 1e9))
+                      .toDouble(),
                   notes: _notes.text.trim(),
                 ),
               ),

@@ -76,9 +76,17 @@ class Entitlement {
 | `pro_license_key` | string | the desktop key, if that is the source |
 | `pro_since` | int (epoch ms) | when it was first granted (analytics / receipts) |
 
-Nothing else is stored. Play ownership is re-derived from Play on each launch
-(§3), so we never trust a bare local "isPro=true" that Play cannot confirm; the
-desktop key is re-validatable against Lemon Squeezy but works from cache offline.
+Nothing else is stored. On launch `init()` calls `restorePurchases()`, which can
+only *add* a Play entitlement the account owns — it cannot report "no longer
+owned", so a cached `pro_source=play` is **trusted and never revoked**. Same for
+a desktop key: cached, works offline, not re-validated. This is a deliberate
+consequence of the §8 honest-user stance and the offline-first rule, and it has a
+cost worth stating plainly: a refunded or charged-back purchase keeps Pro, and a
+user who edits their prefs to `pro_source=play` gets Pro. We accept that — the
+alternative (revoking on a "restore returned nothing" signal) would cut off
+paying users on any transient empty result, which is worse. If refund abuse ever
+justifies it, the fix is server-side receipt validation, explicitly out of scope
+for v1 (§8).
 
 Store additions (`store.dart`, the existing `ChangeNotifier` singleton):
 
@@ -266,6 +274,19 @@ For a niche, one-time-purchase kitchen app the correct investment is low:
   offline-first, no-account app is the wrong trade).
 The honest majority pays; the gate exists to make buying the easy path, not to be
 uncrackable.
+
+**Known, accepted rough edges** (from the 2026-08-24 cold review; not worth code
+for v1):
+- `deactivateLicense` clears Pro locally even if the LS `/deactivate` call fails
+  offline, so the server seat can stay held. Rare, and re-activating anywhere is
+  the recovery. Revisit only if support tickets appear.
+- `restore()` times out to "nothing to restore" after 8s, so a real owner on a
+  very slow connection may need to tap Restore again.
+- The purchase/licence network methods (`buyPro`/`restore`/`activateLicense`/
+  `deactivateLicense`) are covered by manual testing only — they depend on
+  `Platform` + the `InAppPurchase` singleton + a non-injected `http` client. If
+  this grows, inject those to make the outcome-mapping and JSON parsing unit-
+  testable.
 
 ---
 

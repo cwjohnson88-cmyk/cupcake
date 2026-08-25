@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../ai_service.dart';
 import '../bakers.dart';
 import '../brand.dart';
+import '../entitlement.dart';
 import '../format.dart';
 import '../image_pick.dart';
 import '../models.dart';
@@ -12,6 +13,7 @@ import '../quantity.dart';
 import '../store.dart';
 import '../share_recipe.dart';
 import 'costing_screen.dart';
+import 'pro_sheet.dart';
 import 'widgets.dart';
 import 'collections_screen.dart';
 import 'cook_mode_screen.dart';
@@ -984,6 +986,8 @@ class _CostState extends State<_Cost> {
                   foregroundColor: Brand.leaf,
                   side: BorderSide(color: Brand.rule)),
               onPressed: () async {
+                if (!await ensurePro(context, Feature.costingEngine)) return;
+                if (!context.mounted) return;
                 await Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => CostingScreen(widget.r)));
                 if (mounted) setState(() {});
