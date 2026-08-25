@@ -347,8 +347,14 @@ each other and can go in either order.
    inventory + auto-costing. Free keeps the per-recipe "cost & suggested price".
    Encoded in `proFeatures` (`lib/entitlement.dart`).
 2. **Trial** — LOCKED: no trial in v1.
-3. **Price points** — STILL OPEN (your call). Not needed for Steps 1–2; the
-   paywall shows "one-time — price coming soon" until set.
+3. **Price points** — LOCKED 2026-08-24, one-time (no subscription):
+   - **Cupcake Pro** — $14.99 phone/tablet (Play), $39 desktop (own store)
+   - **Soufflé Pro** — $24.99 phone/tablet (Play), $59 desktop (own store)
+   Wired into each paywall (`_kPriceMobile` / `_kPriceDesktop` in `pro_sheet.dart`).
+   These are the USD anchors; the Play price shown to a buyer is whatever the
+   Play Console lists in their local currency, so set the console prices to match.
+   Optional launch pricing (seed reviews, then raise): Cupcake $29/$44 → $39/desktop
+   and Soufflé $44/desktop → $59; companion app free (a desktop-licence perk).
 4. **Soufflé's Pro tabs** — LOCKED: visible + `PRO` badge.
 
 ---
