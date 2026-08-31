@@ -1,10 +1,8 @@
 // Menus sliced four ways: type, region, holiday, season.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cupcake/models.dart';
 import 'package:cupcake/store.dart';
-import 'package:cupcake/ui/menus_screen.dart';
 
 Menu _buche() => Menu(
       id: 'm1',
@@ -107,114 +105,6 @@ void main() {
       store.menus.clear();
       store.saveMenu(Menu(id: 'm9', name: 'Plain'));
       expect(store.menuValues('Region'), isEmpty);
-    });
-  });
-
-  group('the menus screen', () {
-    setUp(() async {
-      SharedPreferences.setMockInitialValues({});
-      await store.load();
-      for (final m in [_buche(), _sourdough(), _easter()]) {
-        store.saveMenu(m);
-      }
-    });
-
-    testWidgets('filters down to one menu, then clears', (t) async {
-      t.view.physicalSize = const Size(360 * 3, 800 * 3);
-      t.view.devicePixelRatio = 3.0;
-      addTearDown(t.view.resetPhysicalSize);
-      addTearDown(t.view.resetDevicePixelRatio);
-
-      await t.pumpWidget(const MaterialApp(home: MenusScreen()));
-      await t.pumpAndSettle();
-      expect(find.text('Bûche & friends'), findsOneWidget);
-      expect(find.text('Everyday loaves'), findsOneWidget);
-      expect(find.text('Easter bakes'), findsOneWidget);
-
-      // Filter to Christmas.
-      await t.tap(find.text('Holiday'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Christmas').last);
-      await t.pumpAndSettle();
-
-      expect(find.text('Bûche & friends'), findsOneWidget);
-      expect(find.text('Everyday loaves'), findsNothing);
-      expect(find.text('Easter bakes'), findsNothing);
-
-      await t.tap(find.byIcon(Icons.filter_alt_off_outlined));
-      await t.pumpAndSettle();
-      expect(find.text('Everyday loaves'), findsOneWidget);
-    });
-
-    testWidgets('the editor writes all four axes, and a word of its own',
-        (t) async {
-      t.view.physicalSize = const Size(360 * 3, 900 * 3);
-      t.view.devicePixelRatio = 3.0;
-      addTearDown(t.view.resetPhysicalSize);
-      addTearDown(t.view.resetDevicePixelRatio);
-
-      final m = Menu(id: 'new1', name: 'Winter box');
-      await t.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (ctx) => Scaffold(
-            body: TextButton(
-              onPressed: () => showMenuEdit(ctx, m),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ));
-      await t.tap(find.text('open'));
-      await t.pumpAndSettle();
-
-      expect(find.text('TYPE'), findsOneWidget);
-      expect(find.text('REGION'), findsOneWidget);
-      expect(find.text('HOLIDAY'), findsOneWidget);
-      expect(find.text('SEASON'), findsOneWidget);
-
-      await t.tap(find.widgetWithText(ChoiceChip, 'Pastries'));
-      await t.pumpAndSettle();
-
-      // A holiday the suggestions don't know about.
-      await t.scrollUntilVisible(
-          find.byKey(const ValueKey('own-Holiday')), 200,
-          scrollable: find.byType(Scrollable).last);
-      await t.tap(find.byKey(const ValueKey('own-Holiday')));
-      await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField).last, 'Songkran');
-      await t.tap(find.text('Use it'));
-      await t.pumpAndSettle();
-
-      // Four axes make a tall sheet — Save is below the fold.
-      await t.scrollUntilVisible(find.text('Save'), 200,
-          scrollable: find.byType(Scrollable).last);
-      await t.tap(find.text('Save'));
-      await t.pumpAndSettle();
-
-      expect(m.kind, 'Pastries');
-      expect(m.holiday, 'Songkran');
-      expect(store.menuById('new1')!.labels, ['Pastries', 'Songkran']);
-    });
-
-    testWidgets('two filters that can’t both be true say so', (t) async {
-      t.view.physicalSize = const Size(360 * 3, 800 * 3);
-      t.view.devicePixelRatio = 3.0;
-      addTearDown(t.view.resetPhysicalSize);
-      addTearDown(t.view.resetDevicePixelRatio);
-
-      await t.pumpWidget(const MaterialApp(home: MenusScreen()));
-      await t.pumpAndSettle();
-
-      await t.tap(find.text('Holiday'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Easter').last);
-      await t.pumpAndSettle();
-      await t.tap(find.text('Region'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('French').last);
-      await t.pumpAndSettle();
-
-      expect(find.textContaining('No menus match'), findsOneWidget);
     });
   });
 }

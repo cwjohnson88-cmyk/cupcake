@@ -1,9 +1,12 @@
 # Cupcake
 
-Recipe, menu and catering software for caterers and private chefs.
-Flutter — Android and Windows today; iOS and macOS to follow.
+Baking recipes, baker’s formulas, bake-day planning, costing, and bakery orders.
+
+Flutter — Android and Windows today; iOS and macOS are scaffolded.
 
 *baked to order*
+
+This is a **personal build**. It has not been uploaded to Google Play yet.
 
 ## Building
 
@@ -29,6 +32,12 @@ flutter build apk --release --dart-define=GEMINI_KEY=your_key_here
 Client builds should be made *without* that flag, so each client spends
 their own quota.
 
+## Signing
+
+Release builds use the upload keystore wired in `app/android/app/build.gradle.kts`.
+The passwords live in `app/android/key.properties`, which is git-ignored.
+Keep `key.properties` and the `.jks` file off GitHub and back them up privately.
+
 ## Building on a Mac (iOS / macOS)
 
 The `ios/` and `macos/` folders are scaffolded and committed, with the
@@ -43,11 +52,5 @@ open ios/Runner.xcworkspace     # set your signing team, then Product > Archive
 flutter build macos             # or open macos/Runner.xcworkspace
 ```
 
-Signing is the only thing that must be done on the Mac - Xcode needs an
+Signing is the only thing that must be done on the Mac — Xcode needs an
 Apple Developer team selected under Runner > Signing & Capabilities.
-
-## Before release
-
-- Release signing: `android/app/build.gradle.kts` still points the release
-  config at the debug keystore. Replace it with a real one.
-- Revoke the API key that appears in this repository's early history.

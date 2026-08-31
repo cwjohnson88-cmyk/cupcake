@@ -33,9 +33,9 @@ class PlanScreen extends StatelessWidget {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: const [
-              Tab(text: 'Bake days'),
               Tab(text: 'Meal Planner'),
               Tab(text: 'Shopping'),
+              Tab(text: 'Bake days'),
             ],
           ),
         ),
@@ -43,9 +43,10 @@ class PlanScreen extends StatelessWidget {
           listenable: store,
           builder: (context, _) =>
               TabBarView(children: [
-            // Bake days first: for a bakery this is the tab that gets opened,
-            // and the meal planner is the home-cook side of the app. Bake-day
-            // planning is Pro; the meal planner and shopping list stay free.
+            // Free users land on the meal planner, not a Pro paywall.
+            // Bake-day planning is Pro; the meal planner and shopping list stay free.
+            _Planner(),
+            _Shopping(),
             locked(Feature.production)
                 ? const ProLock(
                     feature: Feature.production,
@@ -57,8 +58,6 @@ class PlanScreen extends StatelessWidget {
                     ],
                   )
                 : const ProductionScreen(embedded: true),
-            _Planner(),
-            _Shopping(),
           ]),
         ),
       ),

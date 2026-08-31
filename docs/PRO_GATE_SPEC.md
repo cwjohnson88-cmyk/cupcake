@@ -3,8 +3,9 @@
 Shared design for **Cupcake** and **Soufflé**. They are one engine, so the gate
 is built once and dropped into both; only the list of gated features differs.
 
-Status: spec. Nothing here is built yet. This is the piece every paid tier
-depends on, so it lands before any tiering ships.
+Status: **built** for Cupcake (Play Billing + Lemon Squeezy desktop licence).
+Catering-only features (events, clients, bookings, tasting menus) belong in
+Soufflé and are not in this app.
 
 ---
 

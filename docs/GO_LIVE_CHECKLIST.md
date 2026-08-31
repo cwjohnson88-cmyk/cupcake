@@ -19,21 +19,12 @@ macOS are out of scope for this launch.
 - [ ] **Lemon Squeezy account** with a store set up (you already sell through it).
 - [ ] **A privacy policy URL** that is publicly reachable (Play requires it; see
       Phase 3). Host it on the practicalpath site.
-- [ ] **Create an upload keystore** and wire release signing — the apps are still
-      **debug-signed**, which cannot go to Play. Do this once per app:
-  ```bash
-  keytool -genkey -v -keystore upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-  ```
-  Put it outside the repo, then add `android/key.properties` (git-ignored):
-  ```
-  storeFile=/absolute/path/upload.jks
-  storePassword=…
-  keyPassword=…
-  keyAlias=upload
-  ```
-  and a `signingConfigs { release { … } }` block wired into `buildTypes.release`
-  in `android/app/build.gradle.kts`. Keep the keystore backed up — losing it means
-  never updating the app again.
+- [x] **Upload keystore and release signing** — wired in
+      `android/app/build.gradle.kts`. Passwords are in git-ignored
+      `android/key.properties`; the `.jks` file lives outside the repo.
+      Keep both backed up — losing the keystore means never updating the app
+      on Play. **Cupcake is still a personal build; it has not been uploaded
+      to Google Play yet.**
 - [ ] Build a **signed App Bundle** for each app and confirm it is release-signed:
   ```bash
   flutter build appbundle --release

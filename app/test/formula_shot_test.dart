@@ -16,7 +16,6 @@ import 'package:cupcake/store.dart';
 import 'package:cupcake/ui/costing_screen.dart';
 import 'package:cupcake/ui/create_recipe_screen.dart';
 import 'package:cupcake/ui/recipe_screen.dart';
-import 'package:cupcake/ui/menus_screen.dart';
 import 'package:cupcake/ui/production_screen.dart';
 import 'package:cupcake/ui/swaps_screen.dart';
 import 'package:cupcake/ui/variant_screen.dart';
@@ -222,39 +221,5 @@ void main() {
       ],
     ));
     await shoot(t, const ProductionDetailScreen('pp1'), 'bake_day', h: 1000);
-  });
-
-  testWidgets('menus sliced four ways', (t) async {
-    store.saveMenu(Menu(
-        id: 'm1',
-        name: 'Bûche & friends',
-        kind: 'Cakes',
-        region: 'French',
-        holiday: 'Christmas',
-        season: 'Winter',
-        courses: [
-          MenuCourse(label: 'Centrepiece'),
-          MenuCourse(label: 'Small'),
-        ]));
-    store.saveMenu(Menu(
-        id: 'm2',
-        name: 'Everyday loaves',
-        kind: 'Breads',
-        region: 'French',
-        courses: [MenuCourse(label: 'Daily')]));
-    store.saveMenu(Menu(
-        id: 'm3',
-        name: 'Easter bakes',
-        kind: 'Cakes',
-        region: 'British',
-        holiday: 'Easter',
-        season: 'Spring'));
-    store.saveMenu(Menu(
-        id: 'm4',
-        name: 'Songkran sweets',
-        kind: 'Celebration',
-        region: 'Thai',
-        holiday: 'Songkran'));
-    await shoot(t, const MenusScreen(), 'menus_sliced', h: 700);
   });
 }

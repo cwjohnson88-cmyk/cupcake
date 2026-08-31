@@ -16,8 +16,8 @@ void main() {
   group('the gate', () {
     test('a fresh install is free', () {
       expect(store.isPro, isFalse);
-      expect(locked(Feature.catering), isTrue);
       expect(locked(Feature.orders), isTrue);
+      expect(locked(Feature.production), isTrue);
     });
 
     test('granting Pro unlocks every gated feature', () {
@@ -57,7 +57,7 @@ void main() {
       expect(store.isPro, isTrue);
       store.clearPro();
       expect(store.isPro, isFalse);
-      expect(locked(Feature.clients), isTrue);
+      expect(locked(Feature.orders), isTrue);
     });
   });
 
@@ -66,7 +66,7 @@ void main() {
       await t.pumpWidget(MaterialApp(
         home: Builder(
           builder: (c) => ElevatedButton(
-            onPressed: () => ensurePro(c, Feature.catering),
+            onPressed: () => ensurePro(c, Feature.orders),
             child: const Text('go'),
           ),
         ),
@@ -82,7 +82,7 @@ void main() {
       await t.pumpWidget(MaterialApp(
         home: Builder(
           builder: (c) => ElevatedButton(
-            onPressed: () async => allowed = await ensurePro(c, Feature.catering),
+            onPressed: () async => allowed = await ensurePro(c, Feature.orders),
             child: const Text('go'),
           ),
         ),
